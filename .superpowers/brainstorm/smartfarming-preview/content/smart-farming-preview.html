@@ -1,0 +1,394 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Smart Farming Screen — Chart Preview</title>
+<style>
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+  body {
+    background: #f0f2f5;
+    font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif;
+    display: flex;
+    justify-content: center;
+    align-items: flex-start;
+    padding: 32px 16px;
+    min-height: 100vh;
+  }
+  .phone {
+    width: 390px;
+    background: #fff;
+    border-radius: 40px;
+    box-shadow: 0 24px 80px rgba(0,0,0,0.18);
+    overflow: hidden;
+    border: 2px solid #ddd;
+  }
+  .status-bar {
+    background: #2D6A4F;
+    color: white;
+    font-size: 12px;
+    padding: 10px 20px 6px;
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+  }
+  .app-bar {
+    background: #2D6A4F;
+    color: white;
+    padding: 10px 16px 14px;
+    display: flex;
+    align-items: center;
+    gap: 10px;
+  }
+  .app-bar .logo { font-size: 18px; font-weight: 700; }
+  .app-bar .chip {
+    background: rgba(255,255,255,0.2);
+    border-radius: 20px;
+    padding: 3px 12px;
+    font-size: 12px;
+  }
+  .app-bar .lang { margin-left: auto; font-size: 13px; }
+  .screen {
+    background: #f5f5f5;
+    padding: 16px;
+    min-height: 700px;
+    overflow-y: auto;
+  }
+  .page-title { font-size: 22px; font-weight: 700; color: #1a1a1a; margin-bottom: 2px; }
+  .page-sub { font-size: 13px; color: #888; margin-bottom: 16px; }
+  .card {
+    background: white;
+    border-radius: 16px;
+    padding: 18px;
+    margin-bottom: 12px;
+    box-shadow: 0 1px 6px rgba(0,0,0,0.06);
+  }
+  .card-title { font-size: 15px; font-weight: 600; color: #1a1a1a; margin-bottom: 12px; }
+
+  /* Current Weather */
+  .weather-header { display: flex; align-items: center; gap: 12px; margin-bottom: 16px; }
+  .weather-icon { font-size: 28px; }
+  .weather-label { font-size: 15px; font-weight: 600; color: #1a1a1a; }
+  .weather-sub { font-size: 13px; color: #888; }
+  .temp-big { font-size: 32px; font-weight: 700; color: #1a1a1a; margin-left: auto; }
+  .stats-row { display: flex; justify-content: space-around; text-align: center; }
+  .stat-item .stat-val { font-size: 13px; font-weight: 600; color: #1a1a1a; }
+  .stat-item .stat-lbl { font-size: 10px; color: #888; margin-top: 2px; }
+  .stat-item .stat-icon { color: #52B788; font-size: 18px; margin-bottom: 4px; }
+
+  /* Forecast */
+  .forecast-scroll { display: flex; gap: 8px; overflow-x: auto; padding-bottom: 4px; margin-bottom: 12px; }
+  .forecast-scroll::-webkit-scrollbar { display: none; }
+  .day-card {
+    min-width: 56px;
+    background: #f9fafb;
+    border: 1px solid #e5e7eb;
+    border-radius: 12px;
+    padding: 8px 6px;
+    text-align: center;
+    flex-shrink: 0;
+  }
+  .day-card.today { background: rgba(45,106,79,0.08); border-color: rgba(45,106,79,0.3); }
+  .day-card .day-date { font-size: 10px; color: #888; }
+  .day-card .day-icon { font-size: 16px; margin: 4px 0; }
+  .day-card .day-temp { font-size: 13px; font-weight: 700; color: #1a1a1a; }
+
+  /* Bar Chart */
+  .bar-chart { display: flex; align-items: flex-end; gap: 4px; height: 90px; padding-bottom: 22px; position: relative; }
+  .bar-col { display: flex; flex-direction: column; align-items: center; flex: 1; }
+  .bar-val { font-size: 9px; color: #888; margin-bottom: 2px; }
+  .bar { width: 100%; border-radius: 4px 4px 0 0; min-height: 6px; }
+  .bar-lbl { font-size: 9px; color: #888; margin-top: 4px; white-space: nowrap; }
+
+  /* Planting */
+  .planting-row { display: flex; align-items: center; gap: 18px; margin-bottom: 0; }
+  .gauge-wrap { position: relative; width: 80px; height: 80px; flex-shrink: 0; }
+  .gauge-wrap svg { position: absolute; top: 0; left: 0; }
+  .gauge-pct {
+    position: absolute; top: 50%; left: 50%; transform: translate(-50%, -50%);
+    font-size: 16px; font-weight: 700; color: #22C55E;
+  }
+  .planting-info .pi-title { font-size: 15px; font-weight: 600; color: #1a1a1a; margin-bottom: 6px; }
+  .planting-info .pi-line { font-size: 12px; color: #888; margin-bottom: 2px; }
+  .conditions-divider { border: none; border-top: 1px solid #f0f0f0; margin: 14px 0 10px; }
+  .conditions-label { font-size: 11px; color: #888; margin-bottom: 8px; }
+
+  /* Range bars */
+  .range-bar-row { display: flex; align-items: center; gap: 8px; margin-bottom: 6px; }
+  .rb-label { font-size: 11px; color: #888; width: 76px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; flex-shrink: 0; }
+  .rb-track { flex: 1; height: 8px; border-radius: 4px; position: relative; display: flex; overflow: hidden; }
+  .rb-zone { height: 100%; }
+  .rb-fill { position: absolute; top: 0; left: 0; height: 100%; border-radius: 4px 0 0 4px; }
+  .rb-value { font-size: 11px; font-weight: 600; color: #1a1a1a; width: 52px; text-align: right; flex-shrink: 0; }
+
+  /* Alerts */
+  .alert-ok { display: flex; align-items: center; gap: 8px; color: #888; font-size: 13px; }
+  .alert-ok .check { color: #22C55E; font-size: 18px; }
+
+  /* Bottom nav */
+  .nav-bar {
+    background: white;
+    border-top: 1px solid #eee;
+    display: flex;
+    justify-content: space-around;
+    padding: 10px 0 14px;
+  }
+  .nav-item { display: flex; flex-direction: column; align-items: center; gap: 3px; font-size: 10px; color: #aaa; cursor: pointer; }
+  .nav-item.active { color: #2D6A4F; }
+  .nav-icon { font-size: 20px; }
+
+  /* new badge */
+  .new-badge {
+    display: inline-block;
+    background: #2D6A4F;
+    color: white;
+    font-size: 9px;
+    padding: 1px 6px;
+    border-radius: 8px;
+    margin-left: 6px;
+    vertical-align: middle;
+    font-weight: 600;
+    letter-spacing: 0.3px;
+  }
+</style>
+</head>
+<body>
+<div class="phone">
+
+  <!-- Status Bar -->
+  <div class="status-bar">
+    <span>12:12 PM</span>
+    <span>📶 62% 🔋</span>
+  </div>
+
+  <!-- App Bar -->
+  <div class="app-bar">
+    <span style="font-size:20px">🌿</span>
+    <span class="logo">Virdexa</span>
+    <span class="chip">Wheat</span>
+    <span class="lang">اردو</span>
+  </div>
+
+  <!-- Screen content -->
+  <div class="screen">
+    <div class="page-title">Smart Farming</div>
+    <div class="page-sub">Wheat</div>
+
+    <!-- Current Weather -->
+    <div class="card">
+      <div class="weather-header">
+        <span class="weather-icon">⛅</span>
+        <div>
+          <div class="weather-label">Current Weather</div>
+          <div class="weather-sub">partly_cloudy</div>
+        </div>
+        <div class="temp-big">35°C</div>
+      </div>
+      <div class="stats-row">
+        <div class="stat-item">
+          <div class="stat-icon">💧</div>
+          <div class="stat-val">74%</div>
+          <div class="stat-lbl">Humidity</div>
+        </div>
+        <div class="stat-item">
+          <div class="stat-icon">💨</div>
+          <div class="stat-val">9 km/h</div>
+          <div class="stat-lbl">Wind Speed</div>
+        </div>
+        <div class="stat-item">
+          <div class="stat-icon">🌧️</div>
+          <div class="stat-val">0.2 mm</div>
+          <div class="stat-lbl">Precipitation</div>
+        </div>
+      </div>
+    </div>
+
+    <!-- 7-Day Forecast — WITH BAR CHART -->
+    <div class="card">
+      <div class="card-title">7-Day Forecast <span class="new-badge">NEW</span></div>
+
+      <!-- Day scroll -->
+      <div class="forecast-scroll">
+        <div class="day-card today">
+          <div class="day-date">12/08</div>
+          <div class="day-icon">🌧️</div>
+          <div class="day-temp">36°</div>
+        </div>
+        <div class="day-card">
+          <div class="day-date">13/08</div>
+          <div class="day-icon">⚡</div>
+          <div class="day-temp">36°</div>
+        </div>
+        <div class="day-card">
+          <div class="day-date">14/08</div>
+          <div class="day-icon">🌧️</div>
+          <div class="day-temp">37°</div>
+        </div>
+        <div class="day-card">
+          <div class="day-date">15/08</div>
+          <div class="day-icon">🌧️</div>
+          <div class="day-temp">36°</div>
+        </div>
+        <div class="day-card">
+          <div class="day-date">16/08</div>
+          <div class="day-icon">☀️</div>
+          <div class="day-temp">37°</div>
+        </div>
+        <div class="day-card">
+          <div class="day-date">17/08</div>
+          <div class="day-icon">🌧️</div>
+          <div class="day-temp">37°</div>
+        </div>
+        <div class="day-card">
+          <div class="day-date">18/08</div>
+          <div class="day-icon">🌧️</div>
+          <div class="day-temp">35°</div>
+        </div>
+      </div>
+
+      <!-- Temperature Bar Chart (NEW) -->
+      <div style="padding-top:4px;">
+        <div class="bar-chart" id="barChart"></div>
+      </div>
+    </div>
+
+    <!-- Planting Suitability — WITH FACTOR BARS -->
+    <div class="card">
+      <div class="planting-row">
+        <!-- Circular gauge -->
+        <div class="gauge-wrap">
+          <svg width="80" height="80" viewBox="0 0 80 80">
+            <circle cx="40" cy="40" r="32" fill="none" stroke="#e5e7eb" stroke-width="8"/>
+            <!-- 80% filled arc: circumference = 2π×32 ≈ 201.1, 80% = 160.8 -->
+            <circle cx="40" cy="40" r="32" fill="none" stroke="#22C55E" stroke-width="8"
+              stroke-dasharray="160.8 201.1"
+              stroke-dashoffset="50.3"
+              stroke-linecap="round"
+              transform="rotate(-90 40 40)"/>
+          </svg>
+          <div class="gauge-pct">80%</div>
+        </div>
+        <div class="planting-info">
+          <div class="pi-title">Planting Suitability</div>
+          <div class="pi-line">Ideal Planting Date: 2026-08-12</div>
+          <div class="pi-line">Water Requirement: 22 mm</div>
+        </div>
+      </div>
+
+      <!-- Condition factor bars (NEW) -->
+      <hr class="conditions-divider">
+      <div class="conditions-label">Current Weather <span class="new-badge">NEW</span></div>
+
+      <!-- Temperature bar: 35°C on 0–50 range -->
+      <!-- Zones: 0-15 lightblue (30%), 15-28 green (26%), 28-38 amber (20%), 38-50 red (24%) -->
+      <!-- fill at 35/50 = 70%, color = amber (in 28-38 zone) -->
+      <div class="range-bar-row">
+        <span class="rb-label">Temperature</span>
+        <div class="rb-track">
+          <div class="rb-zone" style="width:30%;background:rgba(3,169,244,0.18)"></div>
+          <div class="rb-zone" style="width:26%;background:rgba(34,197,94,0.18)"></div>
+          <div class="rb-zone" style="width:20%;background:rgba(245,158,11,0.18)"></div>
+          <div class="rb-zone" style="width:24%;background:rgba(239,68,68,0.18)"></div>
+          <div class="rb-fill" style="width:70%;background:#F59E0B;border-radius:4px 0 0 4px;"></div>
+        </div>
+        <span class="rb-value">35°C</span>
+      </div>
+
+      <!-- Humidity bar: 74% on 0–100 -->
+      <!-- Zones: 0-30 red (30%), 30-70 green (40%), 70-100 amber (30%) -->
+      <!-- fill at 74%, color = amber (in 70-100 zone) -->
+      <div class="range-bar-row">
+        <span class="rb-label">Humidity</span>
+        <div class="rb-track">
+          <div class="rb-zone" style="width:30%;background:rgba(239,68,68,0.18)"></div>
+          <div class="rb-zone" style="width:40%;background:rgba(34,197,94,0.18)"></div>
+          <div class="rb-zone" style="width:30%;background:rgba(245,158,11,0.18)"></div>
+          <div class="rb-fill" style="width:74%;background:#F59E0B;border-radius:4px 0 0 4px;"></div>
+        </div>
+        <span class="rb-value">74%</span>
+      </div>
+
+      <!-- Precipitation bar: 0.2mm on 0–30 range -->
+      <!-- Zones: 0-0.5 amber (1.7%), 0.5-10 green (31.7%), 10-30 red (66.7%) -->
+      <!-- fill at 0.2/30 = 0.67%, color = amber (in 0-0.5 zone) -->
+      <div class="range-bar-row">
+        <span class="rb-label">Precipitation</span>
+        <div class="rb-track">
+          <div class="rb-zone" style="width:2%;background:rgba(245,158,11,0.18)"></div>
+          <div class="rb-zone" style="width:32%;background:rgba(34,197,94,0.18)"></div>
+          <div class="rb-zone" style="width:66%;background:rgba(239,68,68,0.18)"></div>
+          <div class="rb-fill" style="width:0.7%;background:#F59E0B;border-radius:4px 0 0 4px;min-width:3px;"></div>
+        </div>
+        <span class="rb-value">0.2mm</span>
+      </div>
+    </div>
+
+    <!-- Weather Alerts -->
+    <div class="card">
+      <div class="card-title">Weather Alerts</div>
+      <div class="alert-ok">
+        <span class="check">✅</span>
+        No active weather alerts.
+      </div>
+    </div>
+
+  </div><!-- end screen -->
+
+  <!-- Bottom Nav -->
+  <div class="nav-bar">
+    <div class="nav-item"><span class="nav-icon">🏠</span>Farms</div>
+    <div class="nav-item"><span class="nav-icon">📊</span>Dashboard</div>
+    <div class="nav-item"><span class="nav-icon">🛰️</span>Imagery</div>
+    <div class="nav-item"><span class="nav-icon">📈</span>Analytics</div>
+    <div class="nav-item active"><span class="nav-icon">🌱</span>Smart Farmi...</div>
+    <div class="nav-item"><span class="nav-icon">👤</span>Profile</div>
+  </div>
+
+</div><!-- end phone -->
+
+<script>
+// Draw the bar chart with real data
+const data = [
+  { date: '12/08', temp: 36 },
+  { date: '13/08', temp: 36 },
+  { date: '14/08', temp: 37 },
+  { date: '15/08', temp: 36 },
+  { date: '16/08', temp: 37 },
+  { date: '17/08', temp: 37 },
+  { date: '18/08', temp: 35 },
+];
+const maxTemp = 42; // maxY
+const minTemp = 30; // minY
+const range = maxTemp - minTemp;
+const chartEl = document.getElementById('barChart');
+
+data.forEach(d => {
+  const col = document.createElement('div');
+  col.className = 'bar-col';
+
+  const val = document.createElement('div');
+  val.className = 'bar-val';
+  val.textContent = d.temp + '°';
+
+  const barWrap = document.createElement('div');
+  barWrap.style.cssText = 'flex:1;display:flex;flex-direction:column;justify-content:flex-end;width:100%;';
+
+  const bar = document.createElement('div');
+  bar.className = 'bar';
+  const heightPct = ((d.temp - minTemp) / range) * 100;
+  bar.style.height = Math.max(heightPct, 8) + '%';
+  bar.style.background = d.temp > 35 ? '#F59E0B' : d.temp < 15 ? '#03A9F4' : '#22C55E';
+
+  const lbl = document.createElement('div');
+  lbl.className = 'bar-lbl';
+  lbl.textContent = d.date;
+
+  col.appendChild(val);
+  barWrap.appendChild(bar);
+  col.appendChild(barWrap);
+  col.appendChild(lbl);
+  chartEl.appendChild(col);
+});
+</script>
+</body>
+</html>

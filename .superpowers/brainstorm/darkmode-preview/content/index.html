@@ -1,0 +1,702 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Virdexa — Dark Mode Preview</title>
+<style>
+* { box-sizing: border-box; margin: 0; padding: 0; }
+body {
+  background: #111827;
+  font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif;
+  color: #f1f5f9;
+  min-height: 100vh;
+}
+
+/* ── Nav ── */
+.top-nav {
+  background: #1e293b;
+  border-bottom: 1px solid #334155;
+  padding: 14px 24px;
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  position: sticky; top: 0; z-index: 100;
+}
+.top-nav h1 { font-size: 18px; font-weight: 700; color: #52B788; }
+.top-nav .subtitle { font-size: 13px; color: #94a3b8; margin-left: auto; }
+.tab-bar {
+  display: flex; gap: 4px; background: #0f172a;
+  padding: 8px 24px; border-bottom: 1px solid #1e293b;
+  overflow-x: auto; position: sticky; top: 57px; z-index: 99;
+}
+.tab-bar::-webkit-scrollbar { display: none; }
+.tab-btn {
+  padding: 6px 16px; border-radius: 20px; font-size: 13px; font-weight: 500;
+  border: none; cursor: pointer; white-space: nowrap;
+  background: #1e293b; color: #94a3b8; transition: all 0.2s;
+}
+.tab-btn.active { background: #2D6A4F; color: white; }
+.tab-btn:hover:not(.active) { background: #334155; color: #f1f5f9; }
+
+/* ── Screen sections ── */
+.screen-section { display: none; padding: 24px; }
+.screen-section.active { display: block; }
+
+.screens-row {
+  display: flex; gap: 24px; flex-wrap: wrap; justify-content: center;
+}
+
+/* ── Phone ── */
+.phone {
+  width: 360px; flex-shrink: 0;
+  background: #0f172a;
+  border-radius: 40px;
+  box-shadow: 0 0 0 2px #334155, 0 24px 80px rgba(0,0,0,0.6);
+  overflow: hidden;
+}
+.phone-light {
+  background: #f8fafc;
+  box-shadow: 0 0 0 2px #e2e8f0, 0 24px 80px rgba(0,0,0,0.15);
+}
+
+/* Dark colors */
+--bg: #0f172a; --card: #1e293b; --border: #334155;
+--text: #f1f5f9; --muted: #94a3b8; --primary: #2D6A4F;
+--accent: #52B788; --surface: #263348;
+
+.status-bar {
+  background: #1a3a2a;
+  color: #94a3b8; font-size: 11px; padding: 8px 18px 5px;
+  display: flex; justify-content: space-between;
+}
+.status-bar.light { background: #2D6A4F; color: rgba(255,255,255,0.8); }
+.app-bar {
+  background: #1a3a2a; color: white;
+  padding: 8px 14px 12px;
+  display: flex; align-items: center; gap: 8px;
+}
+.app-bar.light { background: #2D6A4F; }
+.app-bar .logo { font-size: 16px; font-weight: 700; }
+.app-bar .chip { background: rgba(255,255,255,0.15); border-radius: 16px; padding: 2px 8px; font-size: 11px; }
+.app-bar .lang-btn { margin-left: auto; background: rgba(255,255,255,0.15); border-radius: 10px; padding: 3px 10px; font-size: 12px; }
+.app-bar .dark-icon { margin-left: 8px; font-size: 16px; }
+
+/* Screen content */
+.scr { padding: 14px; min-height: 560px; }
+.scr-dark { background: #0f172a; }
+.scr-light { background: #f8fafc; }
+
+/* Cards */
+.card {
+  border-radius: 14px; padding: 14px; margin-bottom: 10px;
+}
+.card-dark { background: #1e293b; border: 1px solid #334155; }
+.card-light { background: white; box-shadow: 0 1px 6px rgba(0,0,0,0.07); }
+
+/* Text */
+.t-primary-dark { color: #f1f5f9; }
+.t-primary-light { color: #1a1a2e; }
+.t-muted-dark { color: #94a3b8; }
+.t-muted-light { color: #64748b; }
+
+/* Stat row */
+.stat-row { display: flex; gap: 8px; margin-bottom: 10px; }
+.stat-tile {
+  flex: 1; border-radius: 12px; padding: 12px;
+  border: 1px solid;
+}
+.stat-tile-dark { background: #263348; border-color: #334155; }
+.stat-tile-light { background: white; border-color: #e2e8f0; box-shadow: 0 1px 4px rgba(0,0,0,0.05); }
+
+/* Nav bar */
+.nav { display: flex; justify-content: space-around; padding: 8px 0 12px; border-top: 1px solid; }
+.nav-dark { background: #1e293b; border-color: #334155; }
+.nav-light { background: white; border-color: #e2e8f0; }
+.nav-item { display: flex; flex-direction: column; align-items: center; gap: 2px; font-size: 9px; }
+.nav-item.act-dark { color: #52B788; }
+.nav-item.act-light { color: #2D6A4F; }
+.nav-item.inact-dark { color: #475569; }
+.nav-item.inact-light { color: #94a3b8; }
+.nav-icon { font-size: 18px; }
+
+/* Progress bar */
+.prog-wrap { height: 6px; border-radius: 3px; overflow: hidden; margin-top: 6px; }
+.prog-dark { background: #334155; }
+.prog-light { background: #e5e7eb; }
+.prog-fill { height: 100%; border-radius: 3px; }
+
+/* Badge */
+.badge { display: inline-block; padding: 2px 8px; border-radius: 6px; font-size: 11px; font-weight: 600; }
+
+/* Divider */
+.div-dark { border: none; border-top: 1px solid #334155; margin: 10px 0; }
+.div-light { border: none; border-top: 1px solid #f0f0f0; margin: 10px 0; }
+
+/* Toggle switch */
+.toggle-wrap { display: flex; align-items: center; gap: 12px; background: #1e293b; border: 1px solid #334155; border-radius: 12px; padding: 10px 14px; margin-bottom: 14px; }
+.toggle-wrap.light { background: white; border-color: #e2e8f0; }
+.toggle { position: relative; width: 44px; height: 24px; }
+.toggle input { opacity: 0; width: 0; height: 0; }
+.slider { position: absolute; cursor: pointer; top: 0; left: 0; right: 0; bottom: 0; background: #2D6A4F; border-radius: 24px; transition: .3s; }
+.slider:before { position: absolute; content: ""; height: 18px; width: 18px; left: 3px; bottom: 3px; background: white; border-radius: 50%; transition: .3s; transform: translateX(20px); }
+
+/* Screen label */
+.screen-label { text-align: center; font-size: 13px; color: #94a3b8; margin-top: 12px; font-weight: 500; }
+.compare-label { font-size: 20px; font-weight: 700; color: #f1f5f9; margin-bottom: 20px; display: flex; align-items: center; gap: 10px; }
+.compare-label .badge-new { background: #2D6A4F; color: white; font-size: 11px; padding: 2px 10px; border-radius: 20px; }
+</style>
+</head>
+<body>
+
+<div class="top-nav">
+  <span style="font-size:20px">🌿</span>
+  <h1>Virdexa — Dark Mode Preview</h1>
+  <span class="subtitle">Click a screen tab to preview</span>
+</div>
+
+<div class="tab-bar">
+  <button class="tab-btn active" onclick="showScreen('dashboard')">📊 Dashboard</button>
+  <button class="tab-btn" onclick="showScreen('smartfarming')">🌱 Smart Farming</button>
+  <button class="tab-btn" onclick="showScreen('analytics')">📈 Analytics</button>
+  <button class="tab-btn" onclick="showScreen('farms')">🏠 Farms</button>
+  <button class="tab-btn" onclick="showScreen('imagery')">🛰️ Imagery</button>
+  <button class="tab-btn" onclick="showScreen('profile')">👤 Profile</button>
+</div>
+
+<!-- ══════════════════════════════════════════
+     DASHBOARD
+══════════════════════════════════════════ -->
+<div class="screen-section active" id="sc-dashboard">
+  <div class="compare-label">📊 Dashboard <span class="badge-new">Light vs Dark</span></div>
+  <div class="screens-row">
+
+    <!-- LIGHT -->
+    <div>
+      <div class="phone phone-light">
+        <div class="status-bar light">12:12 PM<span>62% 🔋</span></div>
+        <div class="app-bar light">🌿 <span class="logo">Virdexa</span><span class="chip">Wheat</span><span class="lang-btn">اردو</span></div>
+        <div class="scr scr-light">
+          <div style="font-size:20px;font-weight:700;color:#1a1a2e;margin-bottom:2px">Wheat</div>
+          <div style="font-size:12px;color:#64748b;margin-bottom:10px">WHEAT</div>
+          <div style="background:#2D6A4F;color:white;border-radius:12px;padding:12px;text-align:center;font-weight:600;margin-bottom:8px">▶ Run Analysis</div>
+          <!-- Crop Health card -->
+          <div class="card card-light" style="margin-bottom:8px">
+            <div style="display:flex;align-items:center;gap:8px;margin-bottom:6px">
+              <span style="background:rgba(34,197,94,0.12);border-radius:8px;padding:6px;font-size:16px">🌿</span>
+              <div>
+                <div style="font-size:11px;color:#64748b">Crop Health</div>
+                <div style="font-size:18px;font-weight:700;color:#1a1a2e">Healthy</div>
+              </div>
+              <span style="margin-left:auto;background:rgba(34,197,94,0.12);color:#22C55E;border-radius:6px;padding:2px 8px;font-size:11px;font-weight:600">HEALTHY</span>
+            </div>
+            <div class="prog-wrap prog-light"><div class="prog-fill" style="width:100%;background:#22C55E"></div></div>
+            <div style="font-size:10px;color:#64748b;margin-top:4px">100% confidence</div>
+          </div>
+          <!-- Irrigation card -->
+          <div class="card card-light">
+            <div style="display:flex;align-items:center;gap:8px;margin-bottom:6px">
+              <span style="background:rgba(239,68,68,0.1);border-radius:8px;padding:6px;font-size:16px">💧</span>
+              <div>
+                <div style="font-size:11px;color:#64748b">Irrigation</div>
+                <div style="font-size:18px;font-weight:700;color:#1a1a2e">IRRIGATE NOW</div>
+              </div>
+            </div>
+            <div style="font-size:11px;color:#64748b">Soil Moisture: 16.2% | Water: 21.9 mm</div>
+          </div>
+        </div>
+        <div class="nav nav-light">
+          <div class="nav-item inact-light"><span class="nav-icon">🏠</span>Farms</div>
+          <div class="nav-item act-light"><span class="nav-icon">📊</span>Dashboard</div>
+          <div class="nav-item inact-light"><span class="nav-icon">🛰️</span>Imagery</div>
+          <div class="nav-item inact-light"><span class="nav-icon">📈</span>Analytics</div>
+          <div class="nav-item inact-light"><span class="nav-icon">🌱</span>Smart...</div>
+          <div class="nav-item inact-light"><span class="nav-icon">👤</span>Profile</div>
+        </div>
+      </div>
+      <div class="screen-label">☀️ Light Mode</div>
+    </div>
+
+    <!-- DARK -->
+    <div>
+      <div class="phone">
+        <div class="status-bar">12:12 PM<span>62% 🔋</span></div>
+        <div class="app-bar">🌿 <span class="logo">Virdexa</span><span class="chip">Wheat</span><span class="lang-btn">اردو</span><span class="dark-icon">🌙</span></div>
+        <div class="scr scr-dark">
+          <div style="font-size:20px;font-weight:700;color:#f1f5f9;margin-bottom:2px">Wheat</div>
+          <div style="font-size:12px;color:#94a3b8;margin-bottom:10px">WHEAT</div>
+          <div style="background:#2D6A4F;color:white;border-radius:12px;padding:12px;text-align:center;font-weight:600;margin-bottom:8px">▶ Run Analysis</div>
+          <!-- Crop Health card -->
+          <div class="card card-dark" style="margin-bottom:8px">
+            <div style="display:flex;align-items:center;gap:8px;margin-bottom:6px">
+              <span style="background:rgba(34,197,94,0.15);border-radius:8px;padding:6px;font-size:16px">🌿</span>
+              <div>
+                <div style="font-size:11px;color:#94a3b8">Crop Health</div>
+                <div style="font-size:18px;font-weight:700;color:#f1f5f9">Healthy</div>
+              </div>
+              <span style="margin-left:auto;background:rgba(34,197,94,0.18);color:#22C55E;border-radius:6px;padding:2px 8px;font-size:11px;font-weight:600">HEALTHY</span>
+            </div>
+            <div class="prog-wrap prog-dark"><div class="prog-fill" style="width:100%;background:#22C55E"></div></div>
+            <div style="font-size:10px;color:#94a3b8;margin-top:4px">100% confidence</div>
+          </div>
+          <!-- Irrigation card -->
+          <div class="card card-dark">
+            <div style="display:flex;align-items:center;gap:8px;margin-bottom:6px">
+              <span style="background:rgba(239,68,68,0.15);border-radius:8px;padding:6px;font-size:16px">💧</span>
+              <div>
+                <div style="font-size:11px;color:#94a3b8">Irrigation</div>
+                <div style="font-size:18px;font-weight:700;color:#f1f5f9">IRRIGATE NOW</div>
+              </div>
+            </div>
+            <div style="font-size:11px;color:#94a3b8">Soil Moisture: 16.2% | Water: 21.9 mm</div>
+          </div>
+        </div>
+        <div class="nav nav-dark">
+          <div class="nav-item inact-dark"><span class="nav-icon">🏠</span>Farms</div>
+          <div class="nav-item act-dark"><span class="nav-icon">📊</span>Dashboard</div>
+          <div class="nav-item inact-dark"><span class="nav-icon">🛰️</span>Imagery</div>
+          <div class="nav-item inact-dark"><span class="nav-icon">📈</span>Analytics</div>
+          <div class="nav-item inact-dark"><span class="nav-icon">🌱</span>Smart...</div>
+          <div class="nav-item inact-dark"><span class="nav-icon">👤</span>Profile</div>
+        </div>
+      </div>
+      <div class="screen-label">🌙 Dark Mode</div>
+    </div>
+  </div>
+</div>
+
+<!-- ══════════════════════════════════════════
+     SMART FARMING
+══════════════════════════════════════════ -->
+<div class="screen-section" id="sc-smartfarming">
+  <div class="compare-label">🌱 Smart Farming <span class="badge-new">Light vs Dark</span></div>
+  <div class="screens-row">
+    <div>
+      <div class="phone phone-light">
+        <div class="status-bar light">12:12 PM<span>62% 🔋</span></div>
+        <div class="app-bar light">🌿 <span class="logo">Virdexa</span><span class="chip">Wheat</span><span class="lang-btn">اردو</span></div>
+        <div class="scr scr-light">
+          <div style="font-size:21px;font-weight:700;color:#1a1a2e;margin-bottom:2px">Smart Farming</div>
+          <div style="font-size:12px;color:#64748b;margin-bottom:12px">Wheat</div>
+          <!-- Weather card -->
+          <div class="card card-light">
+            <div style="display:flex;align-items:center;gap:10px;margin-bottom:12px">
+              <span style="font-size:26px">⛅</span>
+              <div><div style="font-size:14px;font-weight:600;color:#1a1a2e">Current Weather</div><div style="font-size:12px;color:#64748b">partly_cloudy</div></div>
+              <div style="margin-left:auto;font-size:28px;font-weight:700;color:#1a1a2e">35°C</div>
+            </div>
+            <div style="display:flex;justify-content:space-around;text-align:center">
+              <div><div style="color:#52B788;font-size:18px">💧</div><div style="font-size:13px;font-weight:600;color:#1a1a2e">74%</div><div style="font-size:10px;color:#64748b">Humidity</div></div>
+              <div><div style="color:#52B788;font-size:18px">💨</div><div style="font-size:13px;font-weight:600;color:#1a1a2e">9 km/h</div><div style="font-size:10px;color:#64748b">Wind</div></div>
+              <div><div style="color:#52B788;font-size:18px">🌧️</div><div style="font-size:13px;font-weight:600;color:#1a1a2e">0.2 mm</div><div style="font-size:10px;color:#64748b">Rain</div></div>
+            </div>
+          </div>
+          <!-- Forecast card -->
+          <div class="card card-light">
+            <div style="font-size:14px;font-weight:600;color:#1a1a2e;margin-bottom:8px">7-Day Forecast</div>
+            <div style="display:flex;gap:5px;overflow:hidden">
+              <div style="background:#f0fdf4;border:1px solid #bbf7d0;border-radius:10px;padding:6px 4px;text-align:center;min-width:42px"><div style="font-size:9px;color:#64748b">12/08</div><div style="font-size:13px">🌧️</div><div style="font-size:12px;font-weight:700;color:#1a1a2e">36°</div></div>
+              <div style="background:#f9fafb;border:1px solid #e5e7eb;border-radius:10px;padding:6px 4px;text-align:center;min-width:42px"><div style="font-size:9px;color:#64748b">13/08</div><div style="font-size:13px">⚡</div><div style="font-size:12px;font-weight:700;color:#1a1a2e">36°</div></div>
+              <div style="background:#f9fafb;border:1px solid #e5e7eb;border-radius:10px;padding:6px 4px;text-align:center;min-width:42px"><div style="font-size:9px;color:#64748b">14/08</div><div style="font-size:13px">🌧️</div><div style="font-size:12px;font-weight:700;color:#1a1a2e">37°</div></div>
+              <div style="background:#f9fafb;border:1px solid #e5e7eb;border-radius:10px;padding:6px 4px;text-align:center;min-width:42px"><div style="font-size:9px;color:#64748b">15/08</div><div style="font-size:13px">🌧️</div><div style="font-size:12px;font-weight:700;color:#1a1a2e">36°</div></div>
+              <div style="background:#f9fafb;border:1px solid #e5e7eb;border-radius:10px;padding:6px 4px;text-align:center;min-width:42px"><div style="font-size:9px;color:#64748b">16/08</div><div style="font-size:13px">☀️</div><div style="font-size:12px;font-weight:700;color:#1a1a2e">37°</div></div>
+            </div>
+          </div>
+          <!-- Planting -->
+          <div class="card card-light">
+            <div style="display:flex;align-items:center;gap:14px">
+              <div style="position:relative;width:60px;height:60px;flex-shrink:0">
+                <svg width="60" height="60" viewBox="0 0 60 60"><circle cx="30" cy="30" r="24" fill="none" stroke="#e5e7eb" stroke-width="6"/><circle cx="30" cy="30" r="24" fill="none" stroke="#22C55E" stroke-width="6" stroke-dasharray="120.6 150.8" stroke-dashoffset="37.7" transform="rotate(-90 30 30)"/></svg>
+                <div style="position:absolute;top:50%;left:50%;transform:translate(-50%,-50%);font-size:12px;font-weight:700;color:#22C55E">80%</div>
+              </div>
+              <div><div style="font-size:14px;font-weight:600;color:#1a1a2e">Planting Suitability</div><div style="font-size:11px;color:#64748b;margin-top:4px">Ideal Date: 2026-08-12</div><div style="font-size:11px;color:#64748b">Water Req: 22 mm</div></div>
+            </div>
+          </div>
+        </div>
+        <div class="nav nav-light">
+          <div class="nav-item inact-light"><span class="nav-icon">🏠</span>Farms</div>
+          <div class="nav-item inact-light"><span class="nav-icon">📊</span>Dashboard</div>
+          <div class="nav-item inact-light"><span class="nav-icon">🛰️</span>Imagery</div>
+          <div class="nav-item inact-light"><span class="nav-icon">📈</span>Analytics</div>
+          <div class="nav-item act-light"><span class="nav-icon">🌱</span>Smart...</div>
+          <div class="nav-item inact-light"><span class="nav-icon">👤</span>Profile</div>
+        </div>
+      </div>
+      <div class="screen-label">☀️ Light Mode</div>
+    </div>
+
+    <div>
+      <div class="phone">
+        <div class="status-bar">12:12 PM<span>62% 🔋</span></div>
+        <div class="app-bar">🌿 <span class="logo">Virdexa</span><span class="chip">Wheat</span><span class="lang-btn">اردو</span><span class="dark-icon">🌙</span></div>
+        <div class="scr scr-dark">
+          <div style="font-size:21px;font-weight:700;color:#f1f5f9;margin-bottom:2px">Smart Farming</div>
+          <div style="font-size:12px;color:#94a3b8;margin-bottom:12px">Wheat</div>
+          <div class="card card-dark">
+            <div style="display:flex;align-items:center;gap:10px;margin-bottom:12px">
+              <span style="font-size:26px">⛅</span>
+              <div><div style="font-size:14px;font-weight:600;color:#f1f5f9">Current Weather</div><div style="font-size:12px;color:#94a3b8">partly_cloudy</div></div>
+              <div style="margin-left:auto;font-size:28px;font-weight:700;color:#f1f5f9">35°C</div>
+            </div>
+            <div style="display:flex;justify-content:space-around;text-align:center">
+              <div><div style="color:#52B788;font-size:18px">💧</div><div style="font-size:13px;font-weight:600;color:#f1f5f9">74%</div><div style="font-size:10px;color:#94a3b8">Humidity</div></div>
+              <div><div style="color:#52B788;font-size:18px">💨</div><div style="font-size:13px;font-weight:600;color:#f1f5f9">9 km/h</div><div style="font-size:10px;color:#94a3b8">Wind</div></div>
+              <div><div style="color:#52B788;font-size:18px">🌧️</div><div style="font-size:13px;font-weight:600;color:#f1f5f9">0.2 mm</div><div style="font-size:10px;color:#94a3b8">Rain</div></div>
+            </div>
+          </div>
+          <div class="card card-dark">
+            <div style="font-size:14px;font-weight:600;color:#f1f5f9;margin-bottom:8px">7-Day Forecast</div>
+            <div style="display:flex;gap:5px;overflow:hidden">
+              <div style="background:rgba(45,106,79,0.2);border:1px solid rgba(45,106,79,0.4);border-radius:10px;padding:6px 4px;text-align:center;min-width:42px"><div style="font-size:9px;color:#94a3b8">12/08</div><div style="font-size:13px">🌧️</div><div style="font-size:12px;font-weight:700;color:#f1f5f9">36°</div></div>
+              <div style="background:#263348;border:1px solid #334155;border-radius:10px;padding:6px 4px;text-align:center;min-width:42px"><div style="font-size:9px;color:#94a3b8">13/08</div><div style="font-size:13px">⚡</div><div style="font-size:12px;font-weight:700;color:#f1f5f9">36°</div></div>
+              <div style="background:#263348;border:1px solid #334155;border-radius:10px;padding:6px 4px;text-align:center;min-width:42px"><div style="font-size:9px;color:#94a3b8">14/08</div><div style="font-size:13px">🌧️</div><div style="font-size:12px;font-weight:700;color:#f1f5f9">37°</div></div>
+              <div style="background:#263348;border:1px solid #334155;border-radius:10px;padding:6px 4px;text-align:center;min-width:42px"><div style="font-size:9px;color:#94a3b8">15/08</div><div style="font-size:13px">🌧️</div><div style="font-size:12px;font-weight:700;color:#f1f5f9">36°</div></div>
+              <div style="background:#263348;border:1px solid #334155;border-radius:10px;padding:6px 4px;text-align:center;min-width:42px"><div style="font-size:9px;color:#94a3b8">16/08</div><div style="font-size:13px">☀️</div><div style="font-size:12px;font-weight:700;color:#f1f5f9">37°</div></div>
+            </div>
+          </div>
+          <div class="card card-dark">
+            <div style="display:flex;align-items:center;gap:14px">
+              <div style="position:relative;width:60px;height:60px;flex-shrink:0">
+                <svg width="60" height="60" viewBox="0 0 60 60"><circle cx="30" cy="30" r="24" fill="none" stroke="#334155" stroke-width="6"/><circle cx="30" cy="30" r="24" fill="none" stroke="#22C55E" stroke-width="6" stroke-dasharray="120.6 150.8" stroke-dashoffset="37.7" transform="rotate(-90 30 30)"/></svg>
+                <div style="position:absolute;top:50%;left:50%;transform:translate(-50%,-50%);font-size:12px;font-weight:700;color:#22C55E">80%</div>
+              </div>
+              <div><div style="font-size:14px;font-weight:600;color:#f1f5f9">Planting Suitability</div><div style="font-size:11px;color:#94a3b8;margin-top:4px">Ideal Date: 2026-08-12</div><div style="font-size:11px;color:#94a3b8">Water Req: 22 mm</div></div>
+            </div>
+          </div>
+        </div>
+        <div class="nav nav-dark">
+          <div class="nav-item inact-dark"><span class="nav-icon">🏠</span>Farms</div>
+          <div class="nav-item inact-dark"><span class="nav-icon">📊</span>Dashboard</div>
+          <div class="nav-item inact-dark"><span class="nav-icon">🛰️</span>Imagery</div>
+          <div class="nav-item inact-dark"><span class="nav-icon">📈</span>Analytics</div>
+          <div class="nav-item act-dark"><span class="nav-icon">🌱</span>Smart...</div>
+          <div class="nav-item inact-dark"><span class="nav-icon">👤</span>Profile</div>
+        </div>
+      </div>
+      <div class="screen-label">🌙 Dark Mode</div>
+    </div>
+  </div>
+</div>
+
+<!-- ══════════════════════════════════════════
+     ANALYTICS
+══════════════════════════════════════════ -->
+<div class="screen-section" id="sc-analytics">
+  <div class="compare-label">📈 Analytics <span class="badge-new">Light vs Dark</span></div>
+  <div class="screens-row">
+    <div>
+      <div class="phone phone-light">
+        <div class="status-bar light">2:59 PM<span>78% 🔋</span></div>
+        <div class="app-bar light">🌿 <span class="logo">Virdexa</span><span class="chip">Wheat</span><span class="lang-btn">اردو</span></div>
+        <div class="scr scr-light">
+          <div style="font-size:21px;font-weight:700;color:#1a1a2e;margin-bottom:2px">Analytics</div>
+          <div style="font-size:12px;color:#64748b;margin-bottom:12px">Wheat</div>
+          <!-- Snapshot -->
+          <div class="card card-light">
+            <div style="font-size:14px;font-weight:600;color:#1a1a2e;margin-bottom:10px">Latest Snapshot <span style="float:right;font-size:11px;color:#64748b">2026-05-14</span></div>
+            <div style="display:grid;grid-template-columns:1fr 1fr;gap:8px">
+              <div style="background:rgba(245,158,11,0.08);border:1px solid rgba(245,158,11,0.3);border-radius:10px;padding:10px"><div style="font-size:10px;color:#64748b">NDVI</div><div style="font-size:18px;font-weight:700;color:#F59E0B">0.269</div><div style="font-size:10px;color:#F59E0B">Fair</div><div class="prog-wrap prog-light" style="margin-top:6px"><div class="prog-fill" style="width:27%;background:#F59E0B"></div></div></div>
+              <div style="background:rgba(245,158,11,0.08);border:1px solid rgba(245,158,11,0.3);border-radius:10px;padding:10px"><div style="font-size:10px;color:#64748b">EVI</div><div style="font-size:18px;font-weight:700;color:#F59E0B">0.202</div><div style="font-size:10px;color:#F59E0B">Moderate</div><div class="prog-wrap prog-light" style="margin-top:6px"><div class="prog-fill" style="width:20%;background:#F59E0B"></div></div></div>
+              <div style="background:rgba(239,68,68,0.08);border:1px solid rgba(239,68,68,0.3);border-radius:10px;padding:10px"><div style="font-size:10px;color:#64748b">NDWI</div><div style="font-size:18px;font-weight:700;color:#EF4444">-0.331</div><div style="font-size:10px;color:#EF4444">Drought</div><div class="prog-wrap prog-light" style="margin-top:6px"><div class="prog-fill" style="width:33%;background:#EF4444"></div></div></div>
+              <div style="background:rgba(245,158,11,0.08);border:1px solid rgba(245,158,11,0.3);border-radius:10px;padding:10px"><div style="font-size:10px;color:#64748b">NDRE</div><div style="font-size:18px;font-weight:700;color:#F59E0B">0.160</div><div style="font-size:10px;color:#F59E0B">Low</div><div class="prog-wrap prog-light" style="margin-top:6px"><div class="prog-fill" style="width:16%;background:#F59E0B"></div></div></div>
+            </div>
+          </div>
+          <!-- Indices History -->
+          <div class="card card-light" style="padding:0;overflow:hidden">
+            <div style="padding:12px 14px;font-size:13px;font-weight:600;color:#1a1a2e;border-bottom:1px solid #f0f0f0">Indices History</div>
+            <div style="padding:10px 14px;border-bottom:1px solid #f0f0f0">
+              <div style="display:flex;align-items:center;gap:8px;margin-bottom:5px"><span style="font-size:12px;font-weight:600;color:#1a1a2e">2026-05-14</span><span style="background:rgba(245,158,11,0.12);color:#F59E0B;border-radius:5px;padding:1px 6px;font-size:10px;font-weight:600">Fair</span><span style="margin-left:auto;font-size:12px;font-weight:700;color:#F59E0B">NDVI 0.269</span></div>
+              <div class="prog-wrap prog-light"><div class="prog-fill" style="width:27%;background:#F59E0B"></div></div>
+              <div style="display:flex;margin-top:5px"><div style="flex:1;text-align:center"><div style="font-size:8px;color:#94a3b8">EVI</div><div style="font-size:10px;font-weight:600;color:#F59E0B">0.202</div></div><div style="flex:1;text-align:center"><div style="font-size:8px;color:#94a3b8">NDWI</div><div style="font-size:10px;font-weight:600;color:#EF4444">-0.331</div></div><div style="flex:1;text-align:center"><div style="font-size:8px;color:#94a3b8">NDRE</div><div style="font-size:10px;font-weight:600;color:#F59E0B">0.160</div></div><div style="flex:1;text-align:center"><div style="font-size:8px;color:#94a3b8">LAI</div><div style="font-size:10px;font-weight:600;color:#EF4444">0.85</div></div></div>
+            </div>
+            <div style="padding:10px 14px">
+              <div style="display:flex;align-items:center;gap:8px;margin-bottom:5px"><span style="font-size:12px;font-weight:600;color:#1a1a2e">2026-02-27</span><span style="background:rgba(245,158,11,0.12);color:#F59E0B;border-radius:5px;padding:1px 6px;font-size:10px;font-weight:600">Fair</span><span style="margin-left:auto;font-size:12px;font-weight:700;color:#F59E0B">NDVI 0.295</span></div>
+              <div class="prog-wrap prog-light"><div class="prog-fill" style="width:30%;background:#F59E0B"></div></div>
+            </div>
+          </div>
+        </div>
+        <div class="nav nav-light">
+          <div class="nav-item inact-light">🏠<br>Farms</div>
+          <div class="nav-item inact-light">📊<br>Dashboard</div>
+          <div class="nav-item inact-light">🛰️<br>Imagery</div>
+          <div class="nav-item act-light">📈<br>Analytics</div>
+          <div class="nav-item inact-light">🌱<br>Smart...</div>
+          <div class="nav-item inact-light">👤<br>Profile</div>
+        </div>
+      </div>
+      <div class="screen-label">☀️ Light Mode</div>
+    </div>
+
+    <div>
+      <div class="phone">
+        <div class="status-bar">2:59 PM<span>78% 🔋</span></div>
+        <div class="app-bar">🌿 <span class="logo">Virdexa</span><span class="chip">Wheat</span><span class="lang-btn">اردو</span><span class="dark-icon">🌙</span></div>
+        <div class="scr scr-dark">
+          <div style="font-size:21px;font-weight:700;color:#f1f5f9;margin-bottom:2px">Analytics</div>
+          <div style="font-size:12px;color:#94a3b8;margin-bottom:12px">Wheat</div>
+          <div class="card card-dark">
+            <div style="font-size:14px;font-weight:600;color:#f1f5f9;margin-bottom:10px">Latest Snapshot <span style="float:right;font-size:11px;color:#94a3b8">2026-05-14</span></div>
+            <div style="display:grid;grid-template-columns:1fr 1fr;gap:8px">
+              <div style="background:rgba(245,158,11,0.12);border:1px solid rgba(245,158,11,0.25);border-radius:10px;padding:10px"><div style="font-size:10px;color:#94a3b8">NDVI</div><div style="font-size:18px;font-weight:700;color:#F59E0B">0.269</div><div style="font-size:10px;color:#F59E0B">Fair</div><div class="prog-wrap prog-dark" style="margin-top:6px"><div class="prog-fill" style="width:27%;background:#F59E0B"></div></div></div>
+              <div style="background:rgba(245,158,11,0.12);border:1px solid rgba(245,158,11,0.25);border-radius:10px;padding:10px"><div style="font-size:10px;color:#94a3b8">EVI</div><div style="font-size:18px;font-weight:700;color:#F59E0B">0.202</div><div style="font-size:10px;color:#F59E0B">Moderate</div><div class="prog-wrap prog-dark" style="margin-top:6px"><div class="prog-fill" style="width:20%;background:#F59E0B"></div></div></div>
+              <div style="background:rgba(239,68,68,0.12);border:1px solid rgba(239,68,68,0.25);border-radius:10px;padding:10px"><div style="font-size:10px;color:#94a3b8">NDWI</div><div style="font-size:18px;font-weight:700;color:#EF4444">-0.331</div><div style="font-size:10px;color:#EF4444">Drought</div><div class="prog-wrap prog-dark" style="margin-top:6px"><div class="prog-fill" style="width:33%;background:#EF4444"></div></div></div>
+              <div style="background:rgba(245,158,11,0.12);border:1px solid rgba(245,158,11,0.25);border-radius:10px;padding:10px"><div style="font-size:10px;color:#94a3b8">NDRE</div><div style="font-size:18px;font-weight:700;color:#F59E0B">0.160</div><div style="font-size:10px;color:#F59E0B">Low</div><div class="prog-wrap prog-dark" style="margin-top:6px"><div class="prog-fill" style="width:16%;background:#F59E0B"></div></div></div>
+            </div>
+          </div>
+          <div class="card card-dark" style="padding:0;overflow:hidden">
+            <div style="padding:12px 14px;font-size:13px;font-weight:600;color:#f1f5f9;border-bottom:1px solid #334155">Indices History</div>
+            <div style="padding:10px 14px;border-bottom:1px solid #334155">
+              <div style="display:flex;align-items:center;gap:8px;margin-bottom:5px"><span style="font-size:12px;font-weight:600;color:#f1f5f9">2026-05-14</span><span style="background:rgba(245,158,11,0.18);color:#F59E0B;border-radius:5px;padding:1px 6px;font-size:10px;font-weight:600">Fair</span><span style="margin-left:auto;font-size:12px;font-weight:700;color:#F59E0B">NDVI 0.269</span></div>
+              <div class="prog-wrap prog-dark"><div class="prog-fill" style="width:27%;background:#F59E0B"></div></div>
+              <div style="display:flex;margin-top:5px"><div style="flex:1;text-align:center"><div style="font-size:8px;color:#475569">EVI</div><div style="font-size:10px;font-weight:600;color:#F59E0B">0.202</div></div><div style="flex:1;text-align:center"><div style="font-size:8px;color:#475569">NDWI</div><div style="font-size:10px;font-weight:600;color:#EF4444">-0.331</div></div><div style="flex:1;text-align:center"><div style="font-size:8px;color:#475569">NDRE</div><div style="font-size:10px;font-weight:600;color:#F59E0B">0.160</div></div><div style="flex:1;text-align:center"><div style="font-size:8px;color:#475569">LAI</div><div style="font-size:10px;font-weight:600;color:#EF4444">0.85</div></div></div>
+            </div>
+            <div style="padding:10px 14px">
+              <div style="display:flex;align-items:center;gap:8px;margin-bottom:5px"><span style="font-size:12px;font-weight:600;color:#f1f5f9">2026-02-27</span><span style="background:rgba(245,158,11,0.18);color:#F59E0B;border-radius:5px;padding:1px 6px;font-size:10px;font-weight:600">Fair</span><span style="margin-left:auto;font-size:12px;font-weight:700;color:#F59E0B">NDVI 0.295</span></div>
+              <div class="prog-wrap prog-dark"><div class="prog-fill" style="width:30%;background:#F59E0B"></div></div>
+            </div>
+          </div>
+        </div>
+        <div class="nav nav-dark">
+          <div class="nav-item inact-dark">🏠<br>Farms</div>
+          <div class="nav-item inact-dark">📊<br>Dashboard</div>
+          <div class="nav-item inact-dark">🛰️<br>Imagery</div>
+          <div class="nav-item act-dark">📈<br>Analytics</div>
+          <div class="nav-item inact-dark">🌱<br>Smart...</div>
+          <div class="nav-item inact-dark">👤<br>Profile</div>
+        </div>
+      </div>
+      <div class="screen-label">🌙 Dark Mode</div>
+    </div>
+  </div>
+</div>
+
+<!-- ══════════════════════════════════════════
+     FARMS
+══════════════════════════════════════════ -->
+<div class="screen-section" id="sc-farms">
+  <div class="compare-label">🏠 Farms <span class="badge-new">Light vs Dark</span></div>
+  <div class="screens-row">
+    <div>
+      <div class="phone phone-light">
+        <div class="status-bar light">12:13 PM<span>62% 🔋</span></div>
+        <div class="app-bar light">🌿 <span class="logo">Virdexa</span><span class="chip">Wheat</span><span class="lang-btn">EN</span></div>
+        <div class="scr scr-light">
+          <div style="font-size:21px;font-weight:700;color:#1a1a2e;margin-bottom:2px">فارم</div>
+          <div style="font-size:12px;color:#64748b;margin-bottom:12px">تجزیہ کے لیے کھیت منتخب کریں</div>
+          <div class="card card-light" style="padding:16px">
+            <div style="display:flex;align-items:center;gap:10px;margin-bottom:12px">
+              <div style="background:rgba(45,106,79,0.1);border-radius:10px;padding:8px;font-size:22px">🚜</div>
+              <div style="font-size:17px;font-weight:700;color:#1a1a2e">Wheat</div>
+            </div>
+            <div style="font-size:12px;color:#64748b;margin-bottom:4px">📍 Faisalbad</div>
+            <div style="font-size:12px;color:#64748b;margin-bottom:10px">15.0 ha</div>
+            <div style="display:flex;justify-content:space-between;align-items:center">
+              <span style="background:rgba(45,106,79,0.1);color:#2D6A4F;border-radius:8px;padding:3px 10px;font-size:12px;font-weight:600">کھیت</span>
+              <span style="color:#EF4444;font-size:20px">🗑</span>
+            </div>
+          </div>
+          <div style="position:absolute;bottom:70px;right:16px;background:#2D6A4F;color:white;border-radius:16px;padding:12px 20px;font-size:14px;font-weight:600">+ فارم شامل کریں</div>
+        </div>
+        <div class="nav nav-light">
+          <div class="nav-item act-light">🏠<br>فارم</div>
+          <div class="nav-item inact-light">📊<br>ڈیش بورڈ</div>
+          <div class="nav-item inact-light">🛰️<br>سیٹلائٹ</div>
+          <div class="nav-item inact-light">📈<br>تجزیہ</div>
+          <div class="nav-item inact-light">🌱<br>سمارٹ...</div>
+          <div class="nav-item inact-light">👤<br>پروفائل</div>
+        </div>
+      </div>
+      <div class="screen-label">☀️ Light Mode</div>
+    </div>
+    <div>
+      <div class="phone">
+        <div class="status-bar">12:13 PM<span>62% 🔋</span></div>
+        <div class="app-bar">🌿 <span class="logo">Virdexa</span><span class="chip">Wheat</span><span class="lang-btn">EN</span><span class="dark-icon">🌙</span></div>
+        <div class="scr scr-dark">
+          <div style="font-size:21px;font-weight:700;color:#f1f5f9;margin-bottom:2px">فارم</div>
+          <div style="font-size:12px;color:#94a3b8;margin-bottom:12px">تجزیہ کے لیے کھیت منتخب کریں</div>
+          <div class="card card-dark" style="padding:16px">
+            <div style="display:flex;align-items:center;gap:10px;margin-bottom:12px">
+              <div style="background:rgba(82,183,136,0.15);border-radius:10px;padding:8px;font-size:22px">🚜</div>
+              <div style="font-size:17px;font-weight:700;color:#f1f5f9">Wheat</div>
+            </div>
+            <div style="font-size:12px;color:#94a3b8;margin-bottom:4px">📍 Faisalbad</div>
+            <div style="font-size:12px;color:#94a3b8;margin-bottom:10px">15.0 ha</div>
+            <div style="display:flex;justify-content:space-between;align-items:center">
+              <span style="background:rgba(82,183,136,0.15);color:#52B788;border-radius:8px;padding:3px 10px;font-size:12px;font-weight:600">کھیت</span>
+              <span style="color:#EF4444;font-size:20px">🗑</span>
+            </div>
+          </div>
+        </div>
+        <div class="nav nav-dark">
+          <div class="nav-item act-dark">🏠<br>فارم</div>
+          <div class="nav-item inact-dark">📊<br>ڈیش بورڈ</div>
+          <div class="nav-item inact-dark">🛰️<br>سیٹلائٹ</div>
+          <div class="nav-item inact-dark">📈<br>تجزیہ</div>
+          <div class="nav-item inact-dark">🌱<br>سمارٹ...</div>
+          <div class="nav-item inact-dark">👤<br>پروفائل</div>
+        </div>
+      </div>
+      <div class="screen-label">🌙 Dark Mode</div>
+    </div>
+  </div>
+</div>
+
+<!-- ══════════════════════════════════════════
+     IMAGERY
+══════════════════════════════════════════ -->
+<div class="screen-section" id="sc-imagery">
+  <div class="compare-label">🛰️ Imagery <span class="badge-new">Light vs Dark</span></div>
+  <div class="screens-row">
+    <div>
+      <div class="phone phone-light">
+        <div class="status-bar light">12:13 PM<span>62% 🔋</span></div>
+        <div class="app-bar light">🌿 <span class="logo">Virdexa</span><span class="chip">Wheat</span><span class="lang-btn">EN</span></div>
+        <div class="scr scr-light">
+          <div style="font-size:21px;font-weight:700;color:#1a1a2e;margin-bottom:2px">سیٹلائٹ</div>
+          <div style="font-size:12px;color:#64748b;margin-bottom:12px">Wheat</div>
+          <div style="display:flex;gap:6px;flex-wrap:wrap;margin-bottom:10px">
+            <span style="background:#2D6A4F;color:white;border-radius:20px;padding:5px 12px;font-size:12px;font-weight:600">✓ True Color</span>
+            <span style="background:white;border:1px solid #e2e8f0;color:#1a1a2e;border-radius:20px;padding:5px 12px;font-size:12px">False Color</span>
+            <span style="background:white;border:1px solid #e2e8f0;color:#1a1a2e;border-radius:20px;padding:5px 12px;font-size:12px">NDVI</span>
+            <span style="background:white;border:1px solid #e2e8f0;color:#1a1a2e;border-radius:20px;padding:5px 12px;font-size:12px">Agriculture</span>
+          </div>
+          <div style="display:flex;gap:8px;margin-bottom:10px">
+            <div style="flex:1;background:white;border:1px solid #e2e8f0;border-radius:12px;padding:10px"><div style="font-size:10px;color:#64748b">شروع کی تاریخ</div><div style="font-size:13px;font-weight:600;color:#1a1a2e">2026-05-14</div></div>
+            <div style="flex:1;background:white;border:1px solid #e2e8f0;border-radius:12px;padding:10px"><div style="font-size:10px;color:#64748b">ختم کی تاریخ</div><div style="font-size:13px;font-weight:600;color:#1a1a2e">2026-08-12</div></div>
+          </div>
+          <div style="background:#2D6A4F;color:white;border-radius:12px;padding:13px;text-align:center;font-weight:600;margin-bottom:8px">📡 Run Satellite Analysis</div>
+          <div style="background:white;border:1px solid #e2e8f0;border-radius:12px;padding:13px;text-align:center;color:#64748b;font-size:13px">🛰️ تصویر لوڈ کریں</div>
+        </div>
+        <div class="nav nav-light">
+          <div class="nav-item inact-light">🏠<br>Farms</div>
+          <div class="nav-item inact-light">📊<br>Dashboard</div>
+          <div class="nav-item act-light">🛰️<br>Imagery</div>
+          <div class="nav-item inact-light">📈<br>Analytics</div>
+          <div class="nav-item inact-light">🌱<br>Smart...</div>
+          <div class="nav-item inact-light">👤<br>Profile</div>
+        </div>
+      </div>
+      <div class="screen-label">☀️ Light Mode</div>
+    </div>
+    <div>
+      <div class="phone">
+        <div class="status-bar">12:13 PM<span>62% 🔋</span></div>
+        <div class="app-bar">🌿 <span class="logo">Virdexa</span><span class="chip">Wheat</span><span class="lang-btn">EN</span><span class="dark-icon">🌙</span></div>
+        <div class="scr scr-dark">
+          <div style="font-size:21px;font-weight:700;color:#f1f5f9;margin-bottom:2px">سیٹلائٹ</div>
+          <div style="font-size:12px;color:#94a3b8;margin-bottom:12px">Wheat</div>
+          <div style="display:flex;gap:6px;flex-wrap:wrap;margin-bottom:10px">
+            <span style="background:#2D6A4F;color:white;border-radius:20px;padding:5px 12px;font-size:12px;font-weight:600">✓ True Color</span>
+            <span style="background:#1e293b;border:1px solid #334155;color:#f1f5f9;border-radius:20px;padding:5px 12px;font-size:12px">False Color</span>
+            <span style="background:#1e293b;border:1px solid #334155;color:#f1f5f9;border-radius:20px;padding:5px 12px;font-size:12px">NDVI</span>
+            <span style="background:#1e293b;border:1px solid #334155;color:#f1f5f9;border-radius:20px;padding:5px 12px;font-size:12px">Agriculture</span>
+          </div>
+          <div style="display:flex;gap:8px;margin-bottom:10px">
+            <div style="flex:1;background:#1e293b;border:1px solid #334155;border-radius:12px;padding:10px"><div style="font-size:10px;color:#94a3b8">شروع کی تاریخ</div><div style="font-size:13px;font-weight:600;color:#f1f5f9">2026-05-14</div></div>
+            <div style="flex:1;background:#1e293b;border:1px solid #334155;border-radius:12px;padding:10px"><div style="font-size:10px;color:#94a3b8">ختم کی تاریخ</div><div style="font-size:13px;font-weight:600;color:#f1f5f9">2026-08-12</div></div>
+          </div>
+          <div style="background:#2D6A4F;color:white;border-radius:12px;padding:13px;text-align:center;font-weight:600;margin-bottom:8px">📡 Run Satellite Analysis</div>
+          <div style="background:#1e293b;border:1px solid #334155;border-radius:12px;padding:13px;text-align:center;color:#94a3b8;font-size:13px">🛰️ تصویر لوڈ کریں</div>
+        </div>
+        <div class="nav nav-dark">
+          <div class="nav-item inact-dark">🏠<br>Farms</div>
+          <div class="nav-item inact-dark">📊<br>Dashboard</div>
+          <div class="nav-item act-dark">🛰️<br>Imagery</div>
+          <div class="nav-item inact-dark">📈<br>Analytics</div>
+          <div class="nav-item inact-dark">🌱<br>Smart...</div>
+          <div class="nav-item inact-dark">👤<br>Profile</div>
+        </div>
+      </div>
+      <div class="screen-label">🌙 Dark Mode</div>
+    </div>
+  </div>
+</div>
+
+<!-- ══════════════════════════════════════════
+     PROFILE
+══════════════════════════════════════════ -->
+<div class="screen-section" id="sc-profile">
+  <div class="compare-label">👤 Profile <span class="badge-new">Light vs Dark</span></div>
+  <div class="screens-row">
+    <div>
+      <div class="phone phone-light">
+        <div class="status-bar light">12:12 PM<span>62% 🔋</span></div>
+        <div class="app-bar light">🌿 <span class="logo">Virdexa</span><span class="chip">Wheat</span><span class="lang-btn">EN</span></div>
+        <div class="scr scr-light">
+          <div style="font-size:21px;font-weight:700;color:#1a1a2e;margin-bottom:2px">پروفائل</div>
+          <div style="font-size:12px;color:#64748b;margin-bottom:12px">آپ کی اکاؤنٹ کی تفصیلات</div>
+          <div class="card card-light" style="text-align:center;padding:20px">
+            <div style="width:72px;height:72px;background:#2D6A4F;border-radius:50%;display:flex;align-items:center;justify-content:center;font-size:26px;font-weight:700;color:white;margin:0 auto 12px">AS</div>
+            <div style="font-size:18px;font-weight:700;color:#1a1a2e">Ali Shahmeer</div>
+            <div style="font-size:13px;color:#64748b;margin-bottom:10px">areo5459@gmail.com</div>
+            <div style="display:flex;gap:8px;justify-content:center">
+              <span style="border:1px solid #e2e8f0;border-radius:20px;padding:4px 14px;font-size:12px;color:#1a1a2e">Farmer</span>
+              <span style="background:rgba(34,197,94,0.1);border:1px solid rgba(34,197,94,0.3);border-radius:20px;padding:4px 14px;font-size:12px;color:#22C55E">✓ Active</span>
+            </div>
+          </div>
+          <div class="card card-light" style="padding:0;overflow:hidden">
+            <div style="padding:12px 16px;border-bottom:1px solid #f0f0f0;display:flex;align-items:center;gap:10px"><span style="color:#2D6A4F">👤</span><div><div style="font-size:11px;color:#64748b">پورا نام</div><div style="font-size:13px;color:#1a1a2e">Ali Shahmeer</div></div></div>
+            <div style="padding:12px 16px;border-bottom:1px solid #f0f0f0;display:flex;align-items:center;gap:10px"><span style="color:#2D6A4F">✉️</span><div><div style="font-size:11px;color:#64748b">ای میل</div><div style="font-size:13px;color:#1a1a2e">areo5459@gmail.com</div></div></div>
+            <div style="padding:12px 16px;display:flex;align-items:center;gap:10px"><span style="color:#2D6A4F">🏅</span><div><div style="font-size:11px;color:#64748b">کردار</div><div style="font-size:13px;color:#1a1a2e">Farmer</div></div></div>
+          </div>
+          <div style="background:#2D6A4F;color:white;border-radius:12px;padding:14px;text-align:center;font-weight:600">✏️ پروفائل میں ترمیم</div>
+        </div>
+        <div class="nav nav-light">
+          <div class="nav-item inact-light">🏠<br>Farms</div>
+          <div class="nav-item inact-light">📊<br>Dashboard</div>
+          <div class="nav-item inact-light">🛰️<br>Imagery</div>
+          <div class="nav-item inact-light">📈<br>Analytics</div>
+          <div class="nav-item inact-light">🌱<br>Smart...</div>
+          <div class="nav-item act-light">👤<br>Profile</div>
+        </div>
+      </div>
+      <div class="screen-label">☀️ Light Mode</div>
+    </div>
+    <div>
+      <div class="phone">
+        <div class="status-bar">12:12 PM<span>62% 🔋</span></div>
+        <div class="app-bar">🌿 <span class="logo">Virdexa</span><span class="chip">Wheat</span><span class="lang-btn">EN</span><span class="dark-icon">🌙</span></div>
+        <div class="scr scr-dark">
+          <div style="font-size:21px;font-weight:700;color:#f1f5f9;margin-bottom:2px">پروفائل</div>
+          <div style="font-size:12px;color:#94a3b8;margin-bottom:12px">آپ کی اکاؤنٹ کی تفصیلات</div>
+          <div class="card card-dark" style="text-align:center;padding:20px">
+            <div style="width:72px;height:72px;background:#1a3a2a;border:2px solid #2D6A4F;border-radius:50%;display:flex;align-items:center;justify-content:center;font-size:26px;font-weight:700;color:#52B788;margin:0 auto 12px">AS</div>
+            <div style="font-size:18px;font-weight:700;color:#f1f5f9">Ali Shahmeer</div>
+            <div style="font-size:13px;color:#94a3b8;margin-bottom:10px">areo5459@gmail.com</div>
+            <div style="display:flex;gap:8px;justify-content:center">
+              <span style="border:1px solid #334155;border-radius:20px;padding:4px 14px;font-size:12px;color:#f1f5f9">Farmer</span>
+              <span style="background:rgba(34,197,94,0.15);border:1px solid rgba(34,197,94,0.3);border-radius:20px;padding:4px 14px;font-size:12px;color:#22C55E">✓ Active</span>
+            </div>
+          </div>
+          <div class="card card-dark" style="padding:0;overflow:hidden">
+            <div style="padding:12px 16px;border-bottom:1px solid #334155;display:flex;align-items:center;gap:10px"><span style="color:#52B788">👤</span><div><div style="font-size:11px;color:#94a3b8">پورا نام</div><div style="font-size:13px;color:#f1f5f9">Ali Shahmeer</div></div></div>
+            <div style="padding:12px 16px;border-bottom:1px solid #334155;display:flex;align-items:center;gap:10px"><span style="color:#52B788">✉️</span><div><div style="font-size:11px;color:#94a3b8">ای میل</div><div style="font-size:13px;color:#f1f5f9">areo5459@gmail.com</div></div></div>
+            <div style="padding:12px 16px;display:flex;align-items:center;gap:10px"><span style="color:#52B788">🏅</span><div><div style="font-size:11px;color:#94a3b8">کردار</div><div style="font-size:13px;color:#f1f5f9">Farmer</div></div></div>
+          </div>
+          <div style="background:#2D6A4F;color:white;border-radius:12px;padding:14px;text-align:center;font-weight:600">✏️ پروفائل میں ترمیم</div>
+        </div>
+        <div class="nav nav-dark">
+          <div class="nav-item inact-dark">🏠<br>Farms</div>
+          <div class="nav-item inact-dark">📊<br>Dashboard</div>
+          <div class="nav-item inact-dark">🛰️<br>Imagery</div>
+          <div class="nav-item inact-dark">📈<br>Analytics</div>
+          <div class="nav-item inact-dark">🌱<br>Smart...</div>
+          <div class="nav-item act-dark">👤<br>Profile</div>
+        </div>
+      </div>
+      <div class="screen-label">🌙 Dark Mode</div>
+    </div>
+  </div>
+</div>
+
+<script>
+function showScreen(name) {
+  document.querySelectorAll('.screen-section').forEach(s => s.classList.remove('active'));
+  document.querySelectorAll('.tab-btn').forEach(b => b.classList.remove('active'));
+  document.getElementById('sc-' + name).classList.add('active');
+  event.target.classList.add('active');
+}
+</script>
+</body>
+</html>

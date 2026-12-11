@@ -1,0 +1,4 @@
+Class,Precision,Recall,F1_Score,Support
+Diseased,0.9944,0.9724,0.9832,181
+Healthy,1.0,0.9884,0.9942,86
+Stressed,0.9394,0.9894,0.9637,94

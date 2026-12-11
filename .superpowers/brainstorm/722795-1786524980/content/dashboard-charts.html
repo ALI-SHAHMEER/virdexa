@@ -1,0 +1,431 @@
+<style>
+  body { background: #f0f2f5; }
+  .phone-wrap {
+    display: flex; justify-content: center; padding: 24px 0 40px;
+  }
+  .phone {
+    width: 360px;
+    background: #F8FAFC;
+    border-radius: 32px;
+    border: 3px solid #222;
+    overflow: hidden;
+    box-shadow: 0 20px 60px rgba(0,0,0,0.25);
+    font-family: 'Poppins', sans-serif;
+  }
+  .appbar {
+    background: #2D6A4F; color: white; padding: 14px 16px 10px;
+    display: flex; align-items: center; justify-content: space-between;
+  }
+  .appbar-title { display:flex; align-items:center; gap:8px; font-weight:600; font-size:16px; }
+  .appbar-chip { background: rgba(255,255,255,0.25); border-radius:20px; padding:2px 10px; font-size:12px; }
+  .lang-btn { background: rgba(255,255,255,0.2); border-radius:10px; padding:3px 10px; font-size:12px; font-weight:600; }
+  .scroll-area { padding: 14px 12px; display:flex; flex-direction:column; gap:12px; overflow-y:auto; max-height:680px; }
+
+  /* run analysis button */
+  .run-btn { background:#2D6A4F; color:white; border:none; border-radius:12px; padding:13px; width:100%; font-size:14px; font-weight:600; display:flex; align-items:center; justify-content:center; gap:8px; cursor:pointer; }
+
+  /* stat card base */
+  .card {
+    background: white; border-radius:14px;
+    box-shadow: 0 2px 8px rgba(0,0,0,0.07);
+    padding: 14px;
+  }
+  .card-header { display:flex; align-items:center; gap:8px; margin-bottom:6px; }
+  .card-icon { width:34px; height:34px; border-radius:10px; display:flex; align-items:center; justify-content:center; font-size:16px; flex-shrink:0; }
+  .card-label { font-size:12px; color:#64748B; font-weight:500; }
+  .card-value { font-size:20px; font-weight:700; color:#1A1A2E; margin:2px 0; }
+  .card-sub { font-size:11px; color:#64748B; margin-bottom:8px; }
+
+  /* ── 1. VEGETATION INDICES range bars ── */
+  .vi-bars { display:flex; flex-direction:column; gap:7px; margin-top:10px; }
+  .vi-row { display:flex; align-items:center; gap:6px; }
+  .vi-name { width:36px; font-size:10px; font-weight:600; color:#64748B; flex-shrink:0; }
+  .vi-track-wrap { flex:1; position:relative; height:8px; border-radius:4px; overflow:hidden; background:#eee; }
+  .vi-zone { position:absolute; top:0; height:100%; }
+  .vi-fill { position:absolute; top:0; left:0; height:100%; border-radius:4px; }
+  .vi-val { width:38px; font-size:10px; font-weight:600; color:#1A1A2E; text-align:right; flex-shrink:0; }
+
+  /* ── 2. SOIL HEALTH range bars ── */
+  .soil-bars { display:flex; flex-direction:column; gap:8px; margin-top:10px; }
+  .soil-row { display:flex; align-items:center; gap:6px; }
+  .soil-name { width:52px; font-size:9.5px; font-weight:600; color:#64748B; flex-shrink:0; line-height:1.2; }
+  .soil-track-wrap { flex:1; position:relative; height:8px; border-radius:4px; overflow:hidden; background:#eee; }
+  .soil-tick { position:absolute; top:-1px; width:3px; height:10px; background:white; border-radius:1px; z-index:2; transform:translateX(-1px); }
+  .soil-val { width:52px; font-size:9.5px; font-weight:600; color:#1A1A2E; text-align:right; flex-shrink:0; }
+
+  /* ── 3. IRRIGATION arc gauge ── */
+  .gauge-wrap { display:flex; flex-direction:column; align-items:center; margin-top:10px; }
+  .gauge-svg-wrap { position:relative; width:160px; height:84px; }
+  .gauge-center-text { position:absolute; bottom:2px; left:50%; transform:translateX(-50%); text-align:center; }
+  .gauge-pct { font-size:20px; font-weight:700; color:#1A1A2E; line-height:1; }
+  .gauge-lbl { font-size:9px; color:#64748B; margin-top:1px; }
+  .gauge-legend { display:flex; gap:12px; margin-top:4px; }
+  .gauge-leg-item { display:flex; align-items:center; gap:4px; font-size:9px; color:#64748B; }
+  .gauge-leg-dot { width:8px; height:8px; border-radius:50%; flex-shrink:0; }
+
+  /* ── 4. ANOMALY line chart ── */
+  .anomaly-chart-wrap { margin-top:10px; position:relative; }
+  .chart-svg { width:100%; overflow:visible; }
+  .chart-axis-labels { display:flex; justify-content:space-between; padding:0 4px; margin-top:2px; }
+  .chart-axis-lbl { font-size:9px; color:#94A3B8; }
+  .baseline-label { font-size:9px; fill:#94A3B8; }
+
+  /* status badge */
+  .badge { display:inline-block; border-radius:20px; padding:2px 10px; font-size:10px; font-weight:600; }
+  .badge-warning { background:rgba(239,68,68,0.1); color:#EF4444; border:1px solid rgba(239,68,68,0.3); }
+
+  /* 2-col grid */
+  .grid-2 { display:grid; grid-template-columns:1fr 1fr; gap:10px; }
+
+  /* alert card */
+  .alert-banner { padding:10px 12px; border-radius:10px; font-size:11px; display:flex; align-items:flex-start; gap:6px; background:rgba(239,68,68,0.07); border:1px solid rgba(239,68,68,0.2); color:#EF4444; margin-top:8px; }
+
+  /* bottom nav */
+  .bottom-nav { background:white; border-top:1px solid #eee; display:flex; padding:8px 0 4px; }
+  .nav-item { flex:1; display:flex; flex-direction:column; align-items:center; gap:2px; font-size:10px; color:#64748B; cursor:pointer; }
+  .nav-item.active { color:#2D6A4F; }
+  .nav-icon { font-size:20px; }
+</style>
+
+<h2 style="text-align:center;margin-bottom:4px">Dashboard — Chart Preview</h2>
+<p class="subtitle" style="text-align:center;margin-bottom:20px">Real values from your app · Charts shown inside existing cards</p>
+
+<div class="phone-wrap">
+<div class="phone">
+
+  <!-- AppBar -->
+  <div class="appbar">
+    <div class="appbar-title">
+      🌾 Virdexa <span class="appbar-chip">Wheat</span>
+    </div>
+    <div class="lang-btn">اردو</div>
+  </div>
+
+  <div class="scroll-area">
+
+    <!-- Header -->
+    <div style="display:flex;align-items:center;justify-content:space-between;">
+      <div>
+        <div style="font-size:18px;font-weight:700;color:#1A1A2E">North Field</div>
+        <div style="font-size:11px;color:#64748B">WHEAT</div>
+      </div>
+      <div style="background:rgba(245,158,11,0.1);border:1px solid rgba(245,158,11,0.3);border-radius:12px;padding:6px 12px;text-align:center;">
+        <div style="font-size:13px;font-weight:700;color:#1A1A2E">⛅ 28°C</div>
+        <div style="font-size:9px;color:#64748B">Partly Cloudy</div>
+      </div>
+    </div>
+
+    <button class="run-btn">▶ Run Analysis</button>
+
+    <!-- GRID ROW 1: Crop Health + Irrigation -->
+    <div class="grid-2">
+
+      <!-- Crop Health (unchanged) -->
+      <div class="card">
+        <div class="card-header">
+          <div class="card-icon" style="background:rgba(34,197,94,0.12)">🌿</div>
+          <div class="card-label">Crop Health</div>
+        </div>
+        <div class="card-value" style="font-size:16px;color:#22C55E">Healthy</div>
+        <div style="margin-top:6px">
+          <div style="background:#e5e7eb;border-radius:3px;height:6px;overflow:hidden">
+            <div style="width:82%;height:100%;background:#2D6A4F;border-radius:3px"></div>
+          </div>
+          <div style="font-size:10px;color:#64748B;margin-top:2px">82% confidence</div>
+        </div>
+      </div>
+
+      <!-- Irrigation — NEW: arc gauge -->
+      <div class="card">
+        <div class="card-header">
+          <div class="card-icon" style="background:rgba(82,183,136,0.12)">💧</div>
+          <div class="card-label">Irrigation</div>
+        </div>
+        <div class="card-value" style="font-size:15px;color:#52B788">LOW WATER</div>
+        <div style="font-size:10px;color:#64748B;margin-bottom:0">Water needed: 28.4 mm</div>
+
+        <!-- Arc Gauge -->
+        <div class="gauge-wrap">
+          <div class="gauge-svg-wrap">
+            <svg viewBox="0 0 160 90" width="160" height="90" class="chart-svg">
+              <!-- Track segments: red 0-30%, amber 30-60%, green 60-100% -->
+              <!-- Full track background -->
+              <path d="M 16 82 A 64 64 0 0 1 144 82" fill="none" stroke="#f3f4f6" stroke-width="12" stroke-linecap="round"/>
+              <!-- Red segment 0-30% (0° to 54°) -->
+              <path d="M 16 82 A 64 64 0 0 1 51.3 22.5" fill="none" stroke="#EF4444" stroke-width="12" stroke-opacity="0.3" stroke-linecap="butt"/>
+              <!-- Amber segment 30-60% (54° to 108°) -->
+              <path d="M 51.3 22.5 A 64 64 0 0 1 108.7 22.5" fill="none" stroke="#F59E0B" stroke-width="12" stroke-opacity="0.3" stroke-linecap="butt"/>
+              <!-- Green segment 60-100% (108° to 180°) -->
+              <path d="M 108.7 22.5 A 64 64 0 0 1 144 82" fill="none" stroke="#22C55E" stroke-width="12" stroke-opacity="0.3" stroke-linecap="round"/>
+              <!-- Filled arc up to 45% = 81° from start -->
+              <path d="M 16 82 A 64 64 0 0 1 80.4 18.1" fill="none" stroke="#F59E0B" stroke-width="12" stroke-linecap="round"/>
+              <!-- Indicator dot at 45% -->
+              <circle cx="80.4" cy="18.1" r="6" fill="white" stroke="#F59E0B" stroke-width="2"/>
+            </svg>
+            <div class="gauge-center-text">
+              <div class="gauge-pct">45%</div>
+              <div class="gauge-lbl">Soil Moisture</div>
+            </div>
+          </div>
+          <div class="gauge-legend">
+            <div class="gauge-leg-item"><div class="gauge-leg-dot" style="background:#EF4444"></div>Dry</div>
+            <div class="gauge-leg-item"><div class="gauge-leg-dot" style="background:#F59E0B"></div>Low</div>
+            <div class="gauge-leg-item"><div class="gauge-leg-dot" style="background:#22C55E"></div>Good</div>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <!-- GRID ROW 2: Yield Forecast + Soil Health -->
+    <div class="grid-2">
+
+      <!-- Yield Forecast (unchanged) -->
+      <div class="card">
+        <div class="card-header">
+          <div class="card-icon" style="background:rgba(139,92,246,0.12)">🌾</div>
+          <div class="card-label">Yield Forecast</div>
+        </div>
+        <div class="card-value" style="color:#8B5CF6">3.33 t/ha</div>
+        <div style="margin-top:6px">
+          <div style="background:#e5e7eb;border-radius:3px;height:6px;overflow:hidden">
+            <div style="width:100%;height:100%;background:#8B5CF6;border-radius:3px"></div>
+          </div>
+          <div style="font-size:10px;color:#64748B;margin-top:2px">Harvest Readiness: 100%</div>
+        </div>
+      </div>
+
+      <!-- Soil Health — NEW: range bars -->
+      <div class="card">
+        <div class="card-header">
+          <div class="card-icon" style="background:rgba(217,119,6,0.12)">🪨</div>
+          <div class="card-label">Soil Health</div>
+        </div>
+        <div class="card-value" style="font-size:16px;color:#D97706">Acidic</div>
+
+        <!-- NEW: 3 mini range bars -->
+        <div class="soil-bars">
+          <!-- pH: range 4-10, optimal 6-7.5, current 6.0 -->
+          <div class="soil-row">
+            <div class="soil-name">pH</div>
+            <div class="soil-track-wrap">
+              <!-- red 4-6 = 0-33% -->
+              <div class="vi-zone" style="left:0;width:33%;background:#EF444440"></div>
+              <!-- green 6-7.5 = 33-58% -->
+              <div class="vi-zone" style="left:33%;width:25%;background:#22C55E40"></div>
+              <!-- amber 7.5-10 = 58-100% -->
+              <div class="vi-zone" style="left:58%;width:42%;background:#F59E0B40"></div>
+              <!-- fill to 6.0 = 33% -->
+              <div class="vi-fill" style="width:33%;background:#EF4444;opacity:0.85"></div>
+              <!-- tick at 33% -->
+              <div class="soil-tick" style="left:33%"></div>
+            </div>
+            <div class="soil-val">6.0</div>
+          </div>
+          <!-- Salinity: range 0-8 dS/m, optimal 0-2, current 1.54 -->
+          <div class="soil-row">
+            <div class="soil-name">Salinity</div>
+            <div class="soil-track-wrap">
+              <div class="vi-zone" style="left:0;width:25%;background:#22C55E40"></div>
+              <div class="vi-zone" style="left:25%;width:25%;background:#F59E0B40"></div>
+              <div class="vi-zone" style="left:50%;width:50%;background:#EF444440"></div>
+              <!-- fill to 1.54/8 = 19.25% -->
+              <div class="vi-fill" style="width:19.25%;background:#22C55E;opacity:0.85"></div>
+              <div class="soil-tick" style="left:19.25%"></div>
+            </div>
+            <div class="soil-val">1.54</div>
+          </div>
+          <!-- Organic Matter: range 0-6%, optimal >3, current 3.6% -->
+          <div class="soil-row">
+            <div class="soil-name">Org. Matter</div>
+            <div class="soil-track-wrap">
+              <div class="vi-zone" style="left:0;width:25%;background:#EF444440"></div>
+              <div class="vi-zone" style="left:25%;width:25%;background:#F59E0B40"></div>
+              <div class="vi-zone" style="left:50%;width:50%;background:#22C55E40"></div>
+              <!-- fill to 3.6/6 = 60% -->
+              <div class="vi-fill" style="width:60%;background:#22C55E;opacity:0.85"></div>
+              <div class="soil-tick" style="left:60%"></div>
+            </div>
+            <div class="soil-val">3.6%</div>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <!-- GRID ROW 3: VRA Zones + Vegetation Indices -->
+    <div class="grid-2">
+
+      <!-- VRA Zones (unchanged) -->
+      <div class="card">
+        <div class="card-header">
+          <div class="card-icon" style="background:rgba(245,158,11,0.12)">🗺️</div>
+          <div class="card-label">VRA Zones</div>
+        </div>
+        <div class="card-value" style="font-size:17px">High</div>
+        <span class="badge badge-warning" style="background:rgba(34,197,94,0.12);color:#22C55E;border-color:rgba(34,197,94,0.3);margin-bottom:4px">HIGH</span>
+        <div style="font-size:10px;color:#64748B;line-height:1.4">Apply 40 kg/ha NPK — soil is fertile</div>
+      </div>
+
+      <!-- Vegetation Indices — NEW: 4 range bars -->
+      <div class="card">
+        <div class="card-header">
+          <div class="card-icon" style="background:rgba(34,197,94,0.12)">🛰️</div>
+          <div class="card-label">Vegetation Indices</div>
+        </div>
+        <div class="card-value" style="font-size:15px;color:#22C55E">NDVI: 0.269</div>
+
+        <!-- NEW: 4 index range bars -->
+        <div class="vi-bars">
+          <!-- NDVI: range 0-1, red 0-0.2, amber 0.2-0.4, green 0.4-1, current 0.269 -->
+          <div class="vi-row">
+            <div class="vi-name">NDVI</div>
+            <div class="vi-track-wrap">
+              <div class="vi-zone" style="left:0;width:20%;background:#EF444440"></div>
+              <div class="vi-zone" style="left:20%;width:20%;background:#F59E0B40"></div>
+              <div class="vi-zone" style="left:40%;width:60%;background:#22C55E40"></div>
+              <div class="vi-fill" style="width:26.9%;background:#F59E0B;opacity:0.9"></div>
+            </div>
+            <div class="vi-val">0.269</div>
+          </div>
+          <!-- EVI: range 0-1, current 0.202 -->
+          <div class="vi-row">
+            <div class="vi-name">EVI</div>
+            <div class="vi-track-wrap">
+              <div class="vi-zone" style="left:0;width:20%;background:#EF444440"></div>
+              <div class="vi-zone" style="left:20%;width:20%;background:#F59E0B40"></div>
+              <div class="vi-zone" style="left:40%;width:60%;background:#22C55E40"></div>
+              <div class="vi-fill" style="width:20.2%;background:#F59E0B;opacity:0.9"></div>
+            </div>
+            <div class="vi-val">0.202</div>
+          </div>
+          <!-- NDWI: range -1 to 1, current -0.331, display as 0-100% where -1=0%, 1=100% -->
+          <!-- -0.331 maps to ((-0.331+1)/2)*100 = 33.45% -->
+          <div class="vi-row">
+            <div class="vi-name">NDWI</div>
+            <div class="vi-track-wrap">
+              <div class="vi-zone" style="left:0;width:50%;background:#EF444440"></div>
+              <div class="vi-zone" style="left:50%;width:15%;background:#F59E0B40"></div>
+              <div class="vi-zone" style="left:65%;width:35%;background:#22C55E40"></div>
+              <div class="vi-fill" style="width:33.45%;background:#EF4444;opacity:0.9"></div>
+            </div>
+            <div class="vi-val">-0.331</div>
+          </div>
+          <!-- NDRE: range 0-1, current 0.160 -->
+          <div class="vi-row">
+            <div class="vi-name">NDRE</div>
+            <div class="vi-track-wrap">
+              <div class="vi-zone" style="left:0;width:20%;background:#EF444440"></div>
+              <div class="vi-zone" style="left:20%;width:20%;background:#F59E0B40"></div>
+              <div class="vi-zone" style="left:40%;width:60%;background:#22C55E40"></div>
+              <div class="vi-fill" style="width:16%;background:#EF4444;opacity:0.9"></div>
+            </div>
+            <div class="vi-val">0.160</div>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <!-- Anomaly Detection — UPGRADED: line chart -->
+    <div class="card" style="border:1.5px solid rgba(239,68,68,0.4)">
+      <div style="display:flex;align-items:center;justify-content:space-between;margin-bottom:10px">
+        <div style="display:flex;align-items:center;gap:8px">
+          <span style="color:#EF4444;font-size:18px">🔬</span>
+          <span style="font-weight:600;font-size:14px;color:#1A1A2E">Anomaly Detection</span>
+        </div>
+        <span class="badge badge-warning">Warning</span>
+      </div>
+
+      <div style="display:flex;align-items:flex-end;justify-content:space-between;margin-bottom:12px">
+        <div>
+          <div style="font-size:9px;color:#64748B">Current NDVI</div>
+          <div style="font-size:18px;font-weight:700;color:#1A1A2E">0.269</div>
+        </div>
+        <div>
+          <div style="font-size:9px;color:#64748B">Baseline NDVI</div>
+          <div style="font-size:18px;font-weight:700;color:#64748B">0.323</div>
+        </div>
+        <div style="text-align:right">
+          <div style="display:flex;align-items:center;gap:2px;justify-content:flex-end">
+            <span style="color:#EF4444;font-size:12px">↓</span>
+            <span style="font-size:18px;font-weight:700;color:#EF4444">-16.8%</span>
+          </div>
+          <div style="font-size:9px;color:#64748B">below baseline</div>
+        </div>
+      </div>
+
+      <!-- NEW: fl_chart-style line chart with baseline -->
+      <div class="anomaly-chart-wrap">
+        <svg viewBox="0 0 320 100" width="100%" height="100" class="chart-svg" style="overflow:visible">
+          <!-- Grid lines -->
+          <line x1="0" y1="20" x2="320" y2="20" stroke="#f1f5f9" stroke-width="1"/>
+          <line x1="0" y1="50" x2="320" y2="50" stroke="#f1f5f9" stroke-width="1"/>
+          <line x1="0" y1="80" x2="320" y2="80" stroke="#f1f5f9" stroke-width="1"/>
+
+          <!-- Y-axis labels -->
+          <text x="-4" y="23" font-size="8" fill="#94A3B8" text-anchor="end">0.4</text>
+          <text x="-4" y="53" font-size="8" fill="#94A3B8" text-anchor="end">0.3</text>
+          <text x="-4" y="83" font-size="8" fill="#94A3B8" text-anchor="end">0.2</text>
+
+          <!-- Baseline dashed line at NDVI=0.323 → y=(0.5-0.323)/(0.5-0.15)*100=50.6 -->
+          <!-- mapping: y = (0.5 - ndvi) / 0.35 * 100, clamped. baseline=0.323 → y=50.6 -->
+          <line x1="0" y1="50.6" x2="320" y2="50.6" stroke="#94A3B8" stroke-width="1.5" stroke-dasharray="5,4"/>
+          <text x="318" y="47" font-size="8" fill="#94A3B8" text-anchor="end" class="baseline-label">Baseline</text>
+
+          <!-- NDVI history line: 20 points, mostly amber then dropping to red -->
+          <!-- Points: roughly the history from the screenshot (starts ~0.34-0.36, drops to 0.27) -->
+          <!-- Mapping ndvi to y: y = (0.5 - ndvi) / 0.35 * 100 -->
+          <!-- ndvi=0.36 → y=40, 0.35→43, 0.34→46, 0.33→49, 0.32→51, 0.30→57, 0.29→60, 0.27→66 -->
+          <polyline
+            points="0,40 17,43 34,41 51,46 68,49 85,44 102,51 119,53 136,55 153,57 170,58 187,60 204,62 221,63 238,64 255,65 272,66 289,66 306,66 320,67"
+            fill="none" stroke="#2D6A4F" stroke-width="2" stroke-linejoin="round" stroke-linecap="round"/>
+
+          <!-- Colored dots on line points -->
+          <!-- Early points (amber zone 0.2-0.4) -->
+          <circle cx="0" cy="40" r="3.5" fill="#F59E0B" stroke="white" stroke-width="1.5"/>
+          <circle cx="17" cy="43" r="3.5" fill="#F59E0B" stroke="white" stroke-width="1.5"/>
+          <circle cx="34" cy="41" r="3.5" fill="#F59E0B" stroke="white" stroke-width="1.5"/>
+          <circle cx="51" cy="46" r="3.5" fill="#F59E0B" stroke="white" stroke-width="1.5"/>
+          <circle cx="68" cy="49" r="3.5" fill="#F59E0B" stroke="white" stroke-width="1.5"/>
+          <circle cx="85" cy="44" r="3.5" fill="#F59E0B" stroke="white" stroke-width="1.5"/>
+          <!-- Below baseline — red -->
+          <circle cx="102" cy="51" r="3.5" fill="#EF4444" stroke="white" stroke-width="1.5"/>
+          <circle cx="119" cy="53" r="3.5" fill="#EF4444" stroke="white" stroke-width="1.5"/>
+          <circle cx="136" cy="55" r="3.5" fill="#EF4444" stroke="white" stroke-width="1.5"/>
+          <circle cx="153" cy="57" r="3.5" fill="#EF4444" stroke="white" stroke-width="1.5"/>
+          <circle cx="170" cy="58" r="3.5" fill="#EF4444" stroke="white" stroke-width="1.5"/>
+          <circle cx="187" cy="60" r="3.5" fill="#EF4444" stroke="white" stroke-width="1.5"/>
+          <circle cx="204" cy="62" r="3.5" fill="#EF4444" stroke="white" stroke-width="1.5"/>
+          <circle cx="221" cy="63" r="3.5" fill="#EF4444" stroke="white" stroke-width="1.5"/>
+          <circle cx="238" cy="64" r="3.5" fill="#EF4444" stroke="white" stroke-width="1.5"/>
+          <circle cx="255" cy="65" r="3.5" fill="#EF4444" stroke="white" stroke-width="1.5"/>
+          <circle cx="272" cy="66" r="3.5" fill="#EF4444" stroke="white" stroke-width="1.5"/>
+          <circle cx="289" cy="66" r="3.5" fill="#EF4444" stroke="white" stroke-width="1.5"/>
+          <circle cx="306" cy="66" r="3.5" fill="#EF4444" stroke="white" stroke-width="1.5"/>
+          <circle cx="320" cy="67" r="3.5" fill="#EF4444" stroke="white" stroke-width="1.5"/>
+        </svg>
+        <div class="chart-axis-labels">
+          <span class="chart-axis-lbl">Aug 1</span>
+          <span class="chart-axis-lbl">Aug 6</span>
+          <span class="chart-axis-lbl">Aug 12</span>
+        </div>
+      </div>
+
+      <!-- Alert message -->
+      <div class="alert-banner">
+        ⚠️ NDVI is 16.8% below seasonal baseline — possible disease or pest stress
+      </div>
+    </div>
+
+  </div><!-- /scroll-area -->
+
+  <!-- Bottom Nav -->
+  <div class="bottom-nav">
+    <div class="nav-item"><div class="nav-icon">🏠</div>Farms</div>
+    <div class="nav-item active"><div class="nav-icon">📊</div>Dashboard</div>
+    <div class="nav-item"><div class="nav-icon">🛰️</div>Imagery</div>
+    <div class="nav-item"><div class="nav-icon">📈</div>Analytics</div>
+    <div class="nav-item"><div class="nav-icon">☀️</div>Smart Farm</div>
+    <div class="nav-item"><div class="nav-icon">👤</div>Profile</div>
+  </div>
+
+</div><!-- /phone -->
+</div><!-- /phone-wrap -->

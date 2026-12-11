@@ -1,0 +1,33 @@
+name: agrosense_flutter
+description: Virdexa - Satellite-Based AI Crop Monitoring System
+version: 1.0.0+1
+
+environment:
+  sdk: ^3.12.0
+
+dependencies:
+  flutter:
+    sdk: flutter
+  flutter_localizations:
+    sdk: flutter
+  http: ^1.2.0
+  fl_chart: ^0.68.0
+  shared_preferences: ^2.2.3
+  google_fonts: ^6.2.1
+  path_provider: ^2.1.4
+  share_plus: ^10.0.0
+
+dev_dependencies:
+  flutter_test:
+    sdk: flutter
+  flutter_lints: ^3.0.0
+  flutter_launcher_icons: ^0.14.3
+
+flutter_launcher_icons:
+  android: true
+  ios: false
+  image_path: "assets/icon.png"
+  min_sdk_android: 21
+
+flutter:
+  uses-material-design: true

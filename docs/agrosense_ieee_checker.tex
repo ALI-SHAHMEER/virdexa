@@ -1,0 +1,1348 @@
+\documentclass[journal,onecolumn,12pt]{IEEEtran}
+
+% ── Packages ──────────────────────────────────────────────────────────────────
+\usepackage[T1]{fontenc}
+\usepackage[utf8]{inputenc}
+\usepackage{cite}
+\usepackage{amsmath,amssymb}
+\usepackage{graphicx}
+\usepackage{booktabs}
+\usepackage{array}
+\usepackage{tabularx}
+\usepackage{multirow}
+\usepackage{url}
+\usepackage[colorlinks=true,urlcolor=blue,linkcolor=black,citecolor=black]{hyperref}
+\usepackage{xcolor}
+\usepackage{listings}
+\usepackage{lineno}
+
+\lstset{
+  basicstyle=\ttfamily\footnotesize,
+  breaklines=true,
+  frame=single,
+  backgroundcolor=\color{gray!8}
+}
+
+% ─────────────────────────────────────────────────────────────────────────────
+\begin{document}
+\linenumbers
+
+% ============================================================
+% TITLE / AUTHORS / CORRESPONDING-AUTHOR BLOCK
+% ============================================================
+
+\begin{center}
+\large\bfseries Virdexa: Satellite-Based Crop Stress Classification and
+Smart Farming Decision Support for Pakistan Smallholder Agriculture
+\end{center}
+
+\vspace{1em}
+\noindent\textbf{Authors:} Ali Shahmeer\textsuperscript{1}, Kabir Ghoto\textsuperscript{2}, and Basit Hassan Qureshi\textsuperscript{1}
+
+\vspace{0.5em}
+\noindent \textsuperscript{1}\textit{Department of Software Engineering, Sindh Madressatul Islam University, Karachi 74000, Sindh, Pakistan}
+
+\noindent \textsuperscript{2}\textit{Department of Environmental Sciences, Sindh Madressatul Islam University, Karachi 74000, Sindh, Pakistan}
+
+\vspace{1em}
+\noindent\textbf{*Corresponding author:}
+
+\noindent Ali Shahmeer
+
+\noindent\textit{[TITLE]}
+
+\noindent\textit{Department of Software Engineering}
+
+\noindent\textit{Sindh Madressatul Islam University}
+
+\noindent\textit{Karachi, Sindh, Pakistan.}
+
+\noindent\textit{Tel: [PHONE]}
+
+\noindent\textit{E-mail: \href{mailto:areo5459@gmail.com}{areo5459@gmail.com}}
+
+\vspace{1em}
+\noindent\textbf{*Corresponding author:}
+
+\noindent Kabir Ghoto
+
+\noindent\textit{[TITLE]}
+
+\noindent\textit{Department of Environmental Sciences}
+
+\noindent\textit{Sindh Madressatul Islam University}
+
+\noindent\textit{Karachi, Sindh, Pakistan.}
+
+\noindent\textit{Tel: [PHONE]}
+
+\noindent\textit{E-mail: [EMAIL]}
+
+\vspace{1em}
+\noindent\textbf{*Corresponding author:}
+
+\noindent Basit Hassan Qureshi
+
+\noindent\textit{[TITLE]}
+
+\noindent\textit{Department of Software Engineering}
+
+\noindent\textit{Sindh Madressatul Islam University}
+
+\noindent\textit{Karachi, Sindh, Pakistan.}
+
+\noindent\textit{Tel: [PHONE]}
+
+\noindent\textit{E-mail: [EMAIL]}
+
+\vspace{1.5em}
+
+% ============================================================
+% ABSTRACT
+% ============================================================
+
+\noindent\textbf{Abstract}
+
+\noindent
+Getting a clear, timely read on how a standing crop is actually doing remains
+genuinely hard for smallholder farmers in Pakistan. Field inspection means
+repeated site visits, and trained agronomists are in short supply relative to
+the number of farms that need checking. This paper introduces Virdexa, a
+satellite-assisted decision-support platform built around Sentinel-2
+multispectral imagery (processed through Google Earth Engine), five
+machine-learning models, and hourly weather data pulled from Open-Meteo.
+Together these pieces support crop-condition monitoring, irrigation timing
+guidance, yield estimation, soil-health indicators, and variable-rate
+application (VRA) zone mapping. Farmers and extension workers reach the
+platform through a Flutter mobile app, a bilingual English/Urdu desktop
+client built in PyQt6, or directly via a RESTful backend running on Google
+Cloud Run.
+
+The experimental core of the paper is a crop-condition proxy classification
+study. We put together 1,786 Sentinel-2 observations drawn from 99 district
+and city-centroid buffers across Punjab, Sindh, Balochistan, and Khyber
+Pakhtunkhwa, spanning 19 crop-season windows between 2015 and 2024. Five
+classifiers, Random Forest, XGBoost, Gradient Boosting, an RBF-kernel SVM,
+and $k$-NN, were compared under a location-grouped train/test split and
+nested grouped cross-validation. XGBoost came out on top: 98.06\% held-out
+test accuracy and the best held-out macro F1 at 0.980. Gradient Boosting and
+XGBoost were essentially tied on the nested, location-grouped
+cross-validation criterion (0.985~$\pm$~0.006 and 0.984~$\pm$~0.008). We
+ultimately kept Random Forest for production, though, at 96.68\% held-out
+accuracy and a nested macro F1 of 0.981~$\pm$~0.011, since its fitted
+structure gives feature-importance estimates that are much easier to explain
+to agronomic stakeholders than a boosted-tree black box.
+
+There is one caveat worth sitting with before reading any of these numbers.
+The class labels, \textit{Healthy}, \textit{Stressed}, and \textit{Diseased},
+are not independently observed; they are spectral proxies built from a
+weighted combination of NDVI, NDRE, and EVI, and those same indices also show
+up as classifier inputs. So what the accuracy figures really capture is how
+cleanly a model recovers a spectrally defined partition, not whether it has
+correctly diagnosed crop disease in an agronomic sense. Virdexa is best
+understood, at this stage, as a decision-support and field-screening
+prototype that still needs calibration against independent field
+observations.
+
+\vspace{1em}
+\noindent\textbf{Keywords:} Crop stress classification, Google Earth Engine, machine learning, NDVI,
+Pakistan, precision agriculture, Random Forest, satellite remote sensing,
+Sentinel-2, smart farming.
+
+\vspace{1.5em}
+
+% ============================================================
+% INTRODUCTION
+% ============================================================
+
+\section{Introduction}
+
+Agriculture makes up roughly 24\% of Pakistan's GDP and employs more than
+37\% of the national workforce~\cite{pbs2024,pesurvey2025}. Yet the sector
+keeps running into the same yield gaps: water shortages, secondary
+salinisation, erratic weather, plant-health crises, and input use that is
+often less efficient than it could be. Smallholders, who farm the bulk of
+the cropped area across Punjab and Sindh, feel this most acutely, since
+timely agronomic guidance is precisely what tends to be hardest for them to
+get. The Indus Basin's irrigation system supports something like 17 million
+hectares, and still water scarcity and soil degradation keep chipping away
+at productivity~\cite{muzammil2020}.
+
+Earth-observation data give us a genuinely practical alternative to walking
+every field in person. Sentinel-2 offers 10~m spatial resolution and
+revisits every five days, which is enough spectral detail for plot-scale
+vegetation analysis without anyone needing to set foot on the
+ground~\cite{drusch2012}. Indices derived from that imagery, NDVI, EVI, NDRE,
+encode useful signals about canopy vigour, chlorophyll status, and
+early-stage stress~\cite{rouse1974,gitelson2002}. And cloud platforms such as
+Google Earth Engine~\cite{gorelick2017} have brought the computational cost
+of chewing through multi-year image archives down to a level that a research
+group without access to a supercomputer can realistically handle.
+
+Machine learning complements this satellite work by picking up on non-linear
+relationships between spectral and temporal predictors that a human
+eyeballing an NDVI map might miss. Random Forest~\cite{breiman2001} and
+gradient-boosting methods like XGBoost~\cite{chen2016xgboost} show up
+constantly in agricultural remote sensing, mostly because they handle
+moderate-sized tabular data well without demanding much preprocessing. But
+how useful any of this actually is comes down to two things that are easy to
+gloss over: the quality of the training labels, and how rigorously the
+evaluation was done.
+
+Virdexa grew out of an attempt to tie all of this together into one
+working prototype: satellite retrieval, machine-learning inference, weather
+data, and an interface a farmer or extension worker could actually use,
+rather than a separate geospatial environment that assumes GIS training.
+Everything runs through mobile, desktop, and API channels. In practice, the
+platform covers five decision areas: crop-condition monitoring, irrigation
+support, yield estimation, soil-quality indicators, VRA zone mapping, and
+weather-driven agricultural alerts.
+
+This paper makes four contributions:
+
+\begin{enumerate}
+    \item We describe an end-to-end architecture linking GEE-based satellite
+    processing, machine-learning services, real-time weather intelligence,
+    and mobile/desktop clients through a single stateless cloud backend.
+
+    \item We compare five classifiers on a Sentinel-2 crop-condition proxy
+    task, applying location-grouped evaluation and nested grouped
+    cross-validation. Because the reference classes come from vegetation
+    indices rather than independent agronomic inspection, we frame the task
+    explicitly as spectral proxy classification, offering a Pakistan-focused
+    spectral-proxy benchmark for comparison.
+
+    \item We implement bilingual English/Urdu interfaces so the platform is
+    usable by technically trained agronomists and by agricultural
+    stakeholders who work primarily in Urdu.
+
+    \item We release the dataset (1,786 georeferenced observations from 99
+    sampling locations across Pakistan), the training and evaluation code,
+    the pre-trained Random Forest model, and reproducibility materials,
+    including the label-definition metadata and the grouped split manifest.
+\end{enumerate}
+
+
+% ============================================================
+% RELATED WORK
+% ============================================================
+
+\section{Related Work}
+
+\subsection{Remote Sensing for Crop Monitoring}
+
+Optical remote sensing for vegetation monitoring goes back to the early
+1970s. Rouse~\textit{et~al.}~\cite{rouse1974} introduced NDVI as a simple
+ratio of red-band absorption to near-infrared reflectance, and later work
+built on that foundation with indices meant to suppress background and
+atmospheric noise, or to make use of the red-edge reflectance transition
+tied to chlorophyll content~\cite{gitelson2002}.
+
+Sentinel-2 has become something close to the default satellite for
+agricultural classification work, mostly thanks to its mix of visible,
+near-infrared, red-edge, and short-wave infrared bands at resolutions fine
+enough for field-scale analysis. Immitzer~\textit{et~al.}~\cite{immitzer2016}
+demonstrated its value for crop and tree-species classification in Central
+Europe, and at a much larger scale, Tamiminia~\textit{et~al.}
+~\cite{tamiminia2020} reviewed 349 peer-reviewed GEE-based studies and found
+that optical imagery paired with Random Forest is, by a wide margin, the
+most common approach to agricultural land monitoring.
+Htitiou~\textit{et~al.}~\cite{htitiou2020} looked specifically at what
+seasonal information extracted from Sentinel-2 time series adds to crop
+classification, and found that combining fitted vegetation-index
+trajectories with phenological descriptors improved discrimination
+meaningfully, with their best Random Forest configuration reaching 88\%
+overall accuracy.
+
+Temporal information keeps coming up as important across this literature.
+Reviews by Omia~\textit{et~al.}~\cite{omia2023} and
+Ojeilua~\textit{et~al.}~\cite{ojeilua2025} both confirm that NDVI, NDWI, and
+red-edge reflectance remain the most diagnostically useful spectral features
+for picking up drought, salinity, and nutrient stress across different crop
+systems. One thing that stands out, though: most published pipelines
+process imagery in scheduled batch runs~\cite{tamiminia2020,htitiou2020}.
+Virdexa takes a different approach, supporting on-demand analysis
+triggered from a mobile interface, which changes the latency and usability
+profile quite a bit.
+
+
+\subsection{Machine Learning in Precision Agriculture}
+
+Ensemble classifiers dominate crop-health classification at the field
+scale, a pattern Karthikeyan~\textit{et~al.}~\cite{karthikeyan2020} document
+in their survey of ML methods across crop growth, irrigation, production,
+and loss-assessment tasks. Random Forest's robustness to small sample sizes
+and mixed feature distributions~\cite{breiman2001} makes it especially
+attractive when labelled data are expensive to collect, which describes
+Pakistan's agricultural research context fairly well.
+XGBoost~\cite{chen2016xgboost} often matches or beats it on tabular
+remote-sensing data, and SVMs with RBF kernels have also held up well in
+high-dimensional spectral classification settings.
+
+Maleki~\textit{et~al.}~\cite{maleki2024} compared Random Forest, XGBoost, an
+MLP, and a time-series deep-learning model for summer-crop mapping using
+Sentinel-1 and Sentinel-2 observations together. Performance shifted
+depending on crop, model, and sensor configuration, and their strongest
+reported class-level F1 scores approached 94\%. Useful context, but not a
+fair head-to-head with what we report here: crop-type mapping from
+independently collected field polygons is a different problem than
+recovering spectrally constructed proxy condition classes, so we bring this
+comparison in mainly to situate our methodology, not to argue our numbers
+are better.
+
+
+\subsection{Smart Farming Decision Support Systems}
+
+Wolfert~\textit{et~al.}~\cite{wolfert2017} describe the ``Big Data in Smart
+Farming'' shift as, essentially, the closing of a feedback loop between
+field sensing and management decisions. Commercial precision-agriculture
+platforms have gotten fairly good at closing that loop, but their pricing,
+their assumptions about satellite coverage, and even their interface design
+all lean toward large, mechanised operations in North America and Europe.
+None of that maps well onto the smallholder context in South Asia.
+Virdexa was built to close that gap: it runs on open-access imagery, a
+free weather API (Open-Meteo~\cite{zippenfenig2023}), and a bilingual
+interface designed with the Pakistani agricultural landscape specifically in
+mind.
+
+
+\subsection{Yield Prediction and Crop Monitoring in Pakistan}
+
+A handful of recent studies have specifically validated satellite-based
+methods for Pakistani agriculture. Ashfaq~\textit{et~al.}~\cite{ashfaq2025}
+looked at district-level winter-wheat yield estimation in southern Pakistan
+using a deep-learning framework combining remote-sensing, meteorological,
+and soil data; their best CNN configuration reached an $R^2$ of 0.77 a full
+month before harvest, which is a fairly strong result this early in the
+season. Jamil~\textit{et~al.}~\cite{jamil2025} took a different angle,
+evaluating several Sentinel-derived vegetation indices for characterising
+wheat development in Punjab. Their polynomial models, built on NDVI, EVI,
+SAVI, GDVI, and IVI, produced coefficients of determination somewhere
+between 0.68 and 0.92 depending on the index. Taken together, these two
+studies make a solid case that spectral observations are practically
+relevant to how Pakistan's cropping environment actually behaves.
+
+What we didn't find, going through this literature, was an open platform
+that pulls GEE-derived spectral processing, several ML decision-support
+components, real-time weather feeds, and bilingual mobile and desktop
+access into one implementation calibrated specifically for Pakistani
+smallholders. That gap is what Virdexa was built to explore.
+
+
+% ============================================================
+% SYSTEM ARCHITECTURE
+% ============================================================
+
+\section{System Architecture}
+
+The platform is built on a three-tier architecture (Fig.~\ref{fig:architecture}).
+Keeping client, service, and data-processing responsibilities separate means
+the same backend logic serves both the mobile app and the desktop client
+without duplicating anything, and the heavy lifting, satellite retrieval, ML
+inference, stays on the server rather than dragging down whatever device the
+user happens to be holding.
+
+Satellite imagery is fetched and pre-processed through Google Earth Engine.
+A FastAPI service~\cite{fastapi} handles analysis requests, model inference,
+data persistence, and outgoing weather calls, and it runs on Google Cloud
+Run with spatial data stored in PostgreSQL, extended with PostGIS.
+Flutter~\cite{flutter} provides the mobile client, and PyQt6 handles the
+desktop side.
+
+\begin{figure}[htbp]
+  \centering
+  \includegraphics[width=\columnwidth]{fig1_architecture.jpg}
+  \caption{Virdexa three-tier system architecture.}
+  \label{fig:architecture}
+\end{figure}
+
+\subsection{Backend Technology Stack}
+
+When picking components, we leaned toward open-source libraries with mature
+geospatial and ML ecosystems and no per-request licensing cost attached.
+Table~\ref{tab:stack} lists the main technologies the backend runs on.
+
+\begin{table}[htbp]
+  \caption{Backend Technology Stack}
+  \label{tab:stack}
+  \centering
+  \begin{tabular}{ll}
+    \toprule
+    \textbf{Component} & \textbf{Technology} \\
+    \midrule
+    API Framework      & FastAPI 0.111~\cite{fastapi}, Uvicorn \\
+    Database           & PostgreSQL 16 + PostGIS 3~\cite{postgis} \\
+    ORM / Migrations   & SQLAlchemy 2.0, Alembic \\
+    Satellite Pipeline & GEE API (earthengine-api 0.1.403)~\cite{gorelick2017} \\
+    ML Runtime         & scikit-learn 1.4.2~\cite{sklearn}, XGBoost 2.0.3~\cite{chen2016xgboost} \\
+    Geospatial         & Rasterio 1.3.10, Shapely 2.0.4 \\
+    Weather            & Open-Meteo~\cite{zippenfenig2023} \\
+    Authentication     & JWT (python-jose), bcrypt \\
+    PDF Generation     & ReportLab 4.2.5~\cite{reportlab}, arabic-reshaper \\
+    Deployment         & Docker, Google Cloud Run \\
+    \bottomrule
+  \end{tabular}
+\end{table}
+
+\subsection{Mobile Application}
+
+The mobile client runs on Flutter 3.44~\cite{flutter}, targeting Android
+(API 21+) and iOS from one shared codebase. It talks to the backend through
+authenticated HTTP requests, with JWT tokens kept locally on the device
+while every third-party credential, GEE, Open-Meteo, Gmail SMTP, stays
+server-side on Cloud Run. That split matters: nobody can pull a usable
+credential out of the distributed binary.
+
+Navigation runs through a \texttt{MainShell} scaffold with a persistent
+field selector, and the app itself has eight screens. \textbf{LoginScreen}
+handles JWT-based sessions; \textbf{FarmsScreen} covers farm and field
+management through GPS polygon submission to PostGIS;
+\textbf{DashboardScreen}, arguably the heart of the app, runs a four-stage
+pipeline (GEE satellite fetch, inference across all five ML models, current
+weather retrieval, and temporal NDVI anomaly detection) off a single tap;
+\textbf{AnalyticsScreen} shows 12-month time-series charts;
+\textbf{ImageryScreen} renders RGB and NDVI false-colour imagery;
+\textbf{SmartFarmingScreen} surfaces seven-day forecasts and alert lists;
+and \textbf{ProfileScreen} handles account management.
+
+PDF export leans on a platform-conditional import pattern
+(\texttt{pdf\_saver\_mobile.dart}/\texttt{web.dart}/\texttt{stub.dart}) so
+the same codebase can target Android, iOS, and, eventually, the web. On
+mobile specifically, the ReportLab-generated PDF streams down from the
+backend and gets shared through the system share sheet.
+
+\subsection{Desktop Application}
+
+The PyQt6 desktop client is aimed at agronomists and extension workers who
+genuinely want a bigger screen to work on. It supports satellite imagery
+visualisation with multi-band selection (RGB, NDVI false-colour, band
+arithmetic), interactive time-series charts, and PDF report generation with
+properly shaped Urdu text via arabic-reshaper. Worth explaining why
+NotoNaskhArabic over NotoNastaliqUrdu, since it was not the obvious choice:
+NastaliqUrdu needs GSUB/GPOS OpenType shaping that ReportLab's rendering
+engine simply does not support, so Naskh was the pragmatic pick.
+
+
+% ============================================================
+% SATELLITE DATA PIPELINE
+% ============================================================
+
+\section{Satellite Data Pipeline}
+
+Field boundaries live as PostGIS~\cite{postgis} polygons, built from GPS
+coordinates submitted through either client. When someone requests an
+analysis, the pipeline authenticates with GEE via a server-side service
+account, queries the Sentinel-2 SR collection over a rolling 12-month window
+for that field's geometry, applies QA60 cloud masking, and then computes six
+spectral indices, listed in Table~\ref{tab:indices}.
+
+\begin{table}[htbp]
+  \caption{Spectral Indices Computed from Sentinel-2}
+  \label{tab:indices}
+  \centering
+  \renewcommand{\arraystretch}{1.35}
+  \begin{tabular}{p{0.85cm} p{3.9cm} p{2.4cm}}
+    \toprule
+    \textbf{Index} & \textbf{Formula} & \textbf{Interpretation} \\
+    \midrule
+    NDVI &
+      $\dfrac{B_8 - B_4}{B_8 + B_4}$ &
+      Vegetation vigour~\cite{rouse1974} \\[6pt]
+    EVI &
+      $2.5\cdot\dfrac{B_8 - B_4}{B_8 + 6B_4 - 7.5B_2 + 1}$ &
+      Canopy-corrected vigour~\cite{gitelson2002} \\[6pt]
+    NDWI &
+      $\dfrac{B_3 - B_8}{B_3 + B_8}$ &
+      Surface water / irrigation stress~\cite{karthikeyan2020} \\[6pt]
+    NDRE &
+      $\dfrac{B_{8A} - B_5}{B_{8A} + B_5}$ &
+      Chlorophyll / early stress~\cite{gitelson2002,clevers2013} \\[6pt]
+    LAI &
+      $3.618\,\mathrm{EVI} - 0.118$ &
+      Leaf area index~\cite{xie2019} \\[4pt]
+    BSI &
+      $\dfrac{B_{11}+B_4-B_8-B_2}{B_{11}+B_4+B_8+B_2}$ &
+      Bare soil exposure~\cite{omia2023} \\
+    \bottomrule
+  \end{tabular}
+\end{table}
+
+\subsection{Index Interpretation}
+
+\textbf{NDVI} plays on the contrast between chlorophyll absorption in $B_4$
+(665~nm) and the strong near-infrared reflectance coming off the leaf
+mesophyll in $B_8$ (842~nm). Healthy crops typically sit somewhere in the
+0.6 to 0.9 range; sparse or stressed vegetation drops to 0.2 to 0.5; bare
+soil usually reads below 0.2.
+
+\textbf{EVI} adds a blue-band ($B_2$, 490~nm) correction that dampens
+aerosol scattering artefacts, plus a canopy background adjustment factor. It
+stays sensitive in dense canopies where NDVI tends to plateau, around
+LAI~$\approx$~3, which is exactly why it earns its keep for high-biomass
+crops like sugarcane and wet-season rice.
+
+\textbf{NDWI} (the green--NIR formulation, $(B_3-B_8)/(B_3+B_8)$) picks up
+surface and open-water presence. Virdexa uses it as the main indicator of
+irrigation stress, though it is worth being honest that a NIR/SWIR
+formulation would suit an analysis focused specifically on canopy water
+content better.
+
+\textbf{NDRE} sits right on the steep reflectance transition between
+chlorophyll absorption and the near-infrared plateau. Clevers and
+Gitelson~\cite{clevers2013} showed that Sentinel-2's red-edge band ($B_5$,
+705~nm) gives notably accurate canopy chlorophyll and nitrogen estimates,
+better than broad-band indices manage here. Boiarskii and
+Hasegawa~\cite{boiarskii2019} pushed this further, showing that NDRE picks
+up chlorophyll depletion from nitrogen limitation earlier than NDVI does:
+the red-edge transition shifts before any matching NDVI decline becomes
+measurable, which makes NDRE something of an early-warning indicator in the
+pipeline.
+
+\textbf{LAI} is derived algebraically straight from EVI, as
+$3.618\,\mathrm{EVI}-0.118$~\cite{xie2019}. Since it is a linear function of
+EVI, the two features are carrying a lot of the same information, and that
+collinearity is worth keeping in mind whenever a feature-importance ranking
+includes both.
+
+\textbf{BSI} combines SWIR ($B_{11}$, 1610~nm) with visible and near-infrared
+bands to isolate the exposed-soil signal. High values flag fields with
+little vegetative cover and help with soil health classification in the gap
+between crop cycles.
+
+Every computed index value gets stored in the PostgreSQL
+\texttt{VegetationIndex} table and feeds into all five ML models. Incoming
+NDVI readings also get checked against a per-field seasonal baseline, and
+deviations trigger alerts at three severity levels: Watch ($-10\%$), Warning
+($-20\%$), and Critical ($-30\%$).
+
+
+% ============================================================
+% MACHINE LEARNING MODELS
+% ============================================================
+
+\section{Machine Learning Models}
+
+The crop-condition classification experiment draws on 1,786 Sentinel-2
+observations pulled from 99 district and city-centroid sampling buffers,
+spanning 19 crop-season windows between 2015 and 2024. Wheat makes up the
+largest share (883 observations, 49.4\%), followed by rice (308, 17.2\%),
+cotton (272, 15.2\%), sugarcane (216, 12.1\%), and mango (107, 6.0\%). One
+caveat here: these are the primary crop assigned to each sampling location,
+not field labels independently confirmed for every single location-season
+record.
+
+It is worth being upfront that the crop-condition classifier is the only
+component we actually put through experimental evaluation in this paper.
+The other four functions, irrigation support, yield estimation, soil-health
+indicators, and VRA zoning, remain prototype advisory components. They are
+meant to help with decision making, but none of them has been validated
+against independent field data in a way that would support a production
+accuracy claim.
+
+\subsection{Crop-Condition Proxy Classification}
+
+Nine Sentinel-2-derived features go into the model: NDVI, EVI, NDWI, NDRE,
+LAI, BSI, NDVI\_std, NDVI\_min, and NDVI\_max. The prediction target has
+three classes, \textit{Healthy}, \textit{Stressed}, and \textit{Diseased},
+and these are spectral proxies built from the weighted composite
+
+\[
+0.5\,\mathrm{NDVI}+0.3\,\mathrm{NDRE}+0.2\,\mathrm{EVI},
+\]
+
+with tertile thresholds splitting observations into three roughly equal
+groups. Here is the catch worth flagging again: NDVI, NDRE, and EVI are
+simultaneously classifier inputs, so the target definition and the feature
+set are not independent of each other. High classification accuracy, in
+this setup, mostly tells you the model has efficiently recovered the
+spectral partition, not that it has confirmed disease in any pathological
+sense.
+
+\subsection{Irrigation Recommendation}
+
+The irrigation component maps NDWI, NDVI, LAI, estimated soil moisture
+(itself derived from NDWI), and Open-Meteo's forecast temperature and
+precipitation onto one of four advisory categories: \textit{Irrigate Now},
+\textit{Irrigate Soon}, \textit{Adequate}, or \textit{Overwatered}. It is a
+rule-guided prototype, and using it for actual field-level irrigation
+control would need separate calibration against measured soil moisture or
+evapotranspiration data first.
+
+\subsection{Yield Prediction}
+
+A Random Forest regressor~\cite{breiman2001} predicts yield in tonnes per
+hectare, using NDVI, NDVI\_max, EVI, NDRE, LAI, growing\_days, crop type,
+and weather covariates (rainfall and temperature) from
+Open-Meteo~\cite{zippenfenig2023}. Pakistan Bureau of Statistics 2024
+provincial averages~\cite{pbs2024} act as calibration references: wheat at
+3.1, rice at 4.1, cotton at 1.6, sugarcane at 58.0, and mango at 8.5~t/ha.
+This lines up reasonably with satellite yield-estimation frameworks that
+Ashfaq~\textit{et~al.}~\cite{ashfaq2025} and Jamil~\textit{et~al.}
+~\cite{jamil2025} validated for Pakistani wheat, though we have not checked
+it against independent plot-level harvest measurements ourselves, so it
+stays a prototype until that data exists.
+
+\subsection{Soil Health Assessment}
+
+Three separate Gradient Boosting regressors estimate soil pH, salinity
+(dS/m), and organic matter percentage from NDVI, NDWI, BSI, and Sentinel-2
+bands $B_2$, $B_3$, $B_4$, $B_8$, and $B_{11}$. The salinity piece matters
+especially in the Indus Basin, where secondary salinisation is a
+well-documented, spatially widespread constraint on farming. We did not
+have laboratory soil measurements to validate against in this study, so we
+are not claiming this component can replace physical soil sampling. It
+cannot, not yet anyway.
+
+\subsection{Variable-Rate Application Zones}
+
+A Random Forest classifier maps NDVI, NDRE, NDWI, EVI, LAI, and NDVI\_std
+onto three fertiliser application zones: \textit{Low}, \textit{Medium}, and
+\textit{High}. This is more a demonstration than a finished tool, showing
+how the platform could support spatially differentiated management. Turning
+these zone boundaries into agronomically sound application rates would
+still need calibration against actual crop nutrient requirements, soil test
+results, and field-response data.
+
+
+% ============================================================
+% WEATHER
+% ============================================================
+
+\section{Smart Farming Weather Intelligence}
+
+Virdexa pairs its satellite analysis with current and forecast weather
+data from Open-Meteo~\cite{zippenfenig2023}, which provides seven-day
+forecasts at one-hour resolution, free of charge. The daily aggregates
+cover maximum and minimum temperature, total precipitation, precipitation
+probability, wind speed, and near-surface relative humidity.
+
+\subsection{Alert Rule Engine}
+
+Seven alert types get evaluated deterministically against each forecast day
+(Table~\ref{tab:alerts}). These are practical operational rules, not
+probabilistic agronomic models, and the point is simply to flag conditions
+that tend to disrupt field operations or plant health in Pakistani cropping
+systems.
+
+\begin{table}[htbp]
+  \caption{Smart Farming Weather Alert Rules}
+  \label{tab:alerts}
+  \centering
+  \renewcommand{\arraystretch}{1.2}
+  \begin{tabular}{lll}
+    \toprule
+    \textbf{Alert} & \textbf{Condition} & \textbf{Severity} \\
+    \midrule
+    Heatwave    & $>38^\circ$C for $\geq$2 consecutive days & High \\
+    Heavy Rain  & $>25$ mm precipitation                    & High \\
+    Frost Risk  & $<4^\circ$C temperature                   & High \\
+    Drought     & $<5$ mm total and avg $>30^\circ$C        & Medium \\
+    Strong Wind & $>40$ km/h wind speed                     & Medium \\
+    Spray Delay & Rain probability $>60\%$ on day 0 or 1   & Low \\
+    Fungal Risk & Humidity $>85\%$ for $\geq$3 consecutive days & Low \\
+    \bottomrule
+  \end{tabular}
+\end{table}
+
+\subsection{Planting Recommendation Scorer}
+
+A composite daily suitability score gets computed as
+
+\begin{equation}
+  s = 0.4\,s_{\text{temp}} + 0.4\,s_{\text{moisture}} + 0.2\,s_{\text{risk}},
+  \label{eq:suitability}
+\end{equation}
+
+where $s_{\text{temp}} \in [0,1]$ is a piecewise linear score that checks
+forecast maximum temperature against crop-specific thermal optima,
+$s_{\text{moisture}} \in [0,1]$ maps the XGBoost irrigation output (1.0 for
+\textit{Adequate}, 0.5 for \textit{Irrigate Soon}, 0.0 otherwise), and
+$s_{\text{risk}} \in \{0,\,0.5,\,1.0\}$ reflects how severe the active
+alerts are (0.0 if anything High-severity is active, 0.5 for Medium, 1.0 if
+there is nothing to worry about). Whichever forecast day first clears
+$s > 0.7$ gets returned as the recommended planting date. It is a
+transparent heuristic rather than a validated planting-date model, and its
+real value is just folding several decision-relevant signals into one
+number a person can actually read.
+
+
+% ============================================================
+% EXPERIMENTS
+% ============================================================
+
+\section{Experiments and Results}
+\label{sec:experiments}
+
+\subsection{Experimental Setup}
+
+Five classifiers get compared on the crop-condition proxy dataset. The
+1,786 observations break down into 596 Healthy, 595 Stressed, and 595
+Diseased records, each described by nine spectral features, six derived
+indices plus three temporal NDVI statistics.
+
+A few sampling limitations matter for how these results should be read.
+Each observation comes from roughly a 1~km circular buffer around a
+district or city centroid, and since no cropland mask was applied, a given
+buffer might contain a mix of vegetation types, roads, built-up area, or
+bare soil. The crop category attached to each location is nominal, and it
+has not been independently confirmed season by season.
+
+The dataset carries multiple seasonal observations per location, and that
+raises a real problem: a random, observation-level split would let the same
+site show up in both training and test data. Location-specific spectral
+traits, soil tone, typical LAI range, local atmospheric quirks, could then
+leak from training straight into evaluation and inflate the accuracy
+numbers. We avoid this by applying \texttt{GroupShuffleSplit} with random
+seed 42, using the sampling location as the grouping key, which leaves us
+with 1,425 training observations from 79 locations and 361 test
+observations from 20 locations the model never saw during training.
+
+Hyperparameters are tuned with \texttt{GridSearchCV} inside a three-fold
+\texttt{StratifiedGroupKFold}. We also estimate generalisation through a
+five-fold outer \texttt{StratifiedGroupKFold}, repeating the hyperparameter
+search inside each outer fold. SVM and $k$-NN run inside \texttt{Pipeline}
+objects with a \texttt{StandardScaler} attached; the tree-based methods just
+use the raw, unscaled features. Macro F1 is our primary cross-validation
+metric, which fits given how close to equal the three proxy classes are in
+size.
+
+
+\subsection{Spectral Rule Baseline}
+
+The target classes come from the spectral score
+
+\[
+s=0.5\,\mathrm{NDVI}+0.3\,\mathrm{NDRE}+0.2\,\mathrm{EVI},
+\]
+
+partitioned at full-dataset tertiles ($q_{33}=0.1403$, $q_{66}=0.1915$).
+Apply these same thresholds back onto the feature values they were derived
+from, and unsurprisingly, you recover every stored label exactly (accuracy
+$\approx1.000$, macro F1 $\approx1.000$). Nothing mysterious here: the rule
+defines the target rather than predicting it independently, so of course it
+scores perfectly against itself.
+
+A more honest baseline derives both thresholds from the training locations
+alone and then applies them to the 20 held-out locations. Under that
+location-grouped holdout, the training-derived rule reaches accuracy 0.9363
+and macro F1 0.9289, and this is the number the learned classifiers should
+really be measured against, since it reflects genuine generalisation to
+locations the rule never saw.
+
+Across five location-grouped folds, with thresholds re-derived from each
+fold's training portion and applied to its own test portion, the mean macro
+F1 comes out to 0.9972~$\pm$~0.0018. That number is high mainly because the
+spectral score distribution stays fairly consistent across sampling
+locations, so training-fold tertile thresholds end up close to the global
+ones anyway. Read it as evidence of score-distribution stability, not as
+proof of independent predictive power.
+
+
+\subsection{Overall Classification Results}
+
+Table~\ref{tab:overall} reports test-set and cross-validation results for
+all five classifiers.
+
+\begin{table}[htbp]
+  \caption{Overall Classifier Comparison on Sentinel-2 Crop Stress Dataset}
+  \label{tab:overall}
+  \centering
+  \renewcommand{\arraystretch}{1.2}
+  \begin{tabular}{lccccc}
+    \toprule
+    \textbf{Algorithm} & \textbf{Acc (\%)} & \textbf{Prec} & \textbf{Rec} & \textbf{F1} & \textbf{CV F1} \\
+    \midrule
+    \textbf{XGBoost}        & \textbf{98.06} & \textbf{0.978} & \textbf{0.983} & \textbf{0.980} & 0.984 \\
+    SVM (RBF)               & 97.51 & 0.970 & 0.982 & 0.975 & 0.966 \\
+    Gradient Boosting       & 97.23 & 0.970 & 0.976 & 0.972 & \textbf{0.985} \\
+    \textbf{Random Forest}  & 96.68 & 0.964 & 0.971 & 0.967 & 0.981 \\
+    $k$-NN                  & 94.18 & 0.937 & 0.942 & 0.937 & 0.942 \\
+    \bottomrule
+    \multicolumn{6}{l}{\small All metrics macro-averaged. CV = nested 5-outer/3-inner location-grouped CV.}
+  \end{tabular}
+\end{table}
+
+XGBoost comes out on top for held-out accuracy (98.06\%) and held-out macro
+F1 (0.980). Under nested cross-validation, though, Gradient Boosting and
+XGBoost lead the pack at 0.985 and 0.984, with Random Forest close behind at
+0.981. SVM is the interesting case here: its held-out numbers look clean,
+but its nested cross-validated score is noticeably shakier (0.966 $\pm$
+0.023), which says its generalisation across location-grouped folds is less
+stable than the held-out split alone would suggest. $k$-NN lands at the
+bottom on both counts, 94.18\% held-out and 0.942 on nested CV, which makes
+sense given how sensitive it is to a high-dimensional spectral space
+without any learned metric adaptation to help it out.
+
+We ended up keeping Random Forest for production. Its held-out performance
+sits just over half a percentage point behind Gradient Boosting and under
+a point and a half behind XGBoost, and unlike a boosted-tree ensemble, its
+fitted structure gives
+feature-importance estimates that are actually straightforward to explain
+to an agronomist who is not going to read a SHAP plot.
+Fig.~\ref{fig:accuracy_f1} plots the accuracy and macro F1 comparison across
+all five algorithms.
+
+\begin{figure}[htbp]
+  \centering
+  \includegraphics[width=\columnwidth]{fig5_accuracy_f1_comparison.jpg}
+  \caption{Overall accuracy vs.\ macro F1-score comparison for all five
+           classifiers.}
+  \label{fig:accuracy_f1}
+\end{figure}
+
+\subsection{Per-Class Analysis}
+
+Table~\ref{tab:perclass} shows per-class results for the production Random
+Forest model on the 361-sample held-out test set.
+
+\begin{table}[htbp]
+  \caption{Per-Class Results: Random Forest (Production Model)}
+  \label{tab:perclass}
+  \centering
+  \renewcommand{\arraystretch}{1.2}
+  \begin{tabular}{lcccc}
+    \toprule
+    \textbf{Class} & \textbf{Precision} & \textbf{Recall} & \textbf{F1} & \textbf{Support} \\
+    \midrule
+    Diseased & 0.983 & 0.956 & 0.969 & 181 \\
+    Healthy  & 1.000 & 0.988 & 0.994 &  86 \\
+    Stressed & 0.910 & 0.968 & 0.938 &  94 \\
+    \midrule
+    Macro    & 0.964 & 0.971 & 0.967 & 361 \\
+    \bottomrule
+  \end{tabular}
+\end{table}
+
+The Healthy proxy class does best: perfect precision (1.000) and 0.988
+recall. Diseased reaches 0.983 precision with 0.956 recall, and it is also
+the largest class in the grouped test partition at 181 samples. Stressed is
+the weak point, with the lowest precision (0.910) despite high recall
+(0.968), meaning the model sometimes hands out a stress label to
+observations sitting near the boundary between neighbouring tertile groups.
+Given how the classes were built in the first place, tertile cut-points,
+that is not really surprising; anything close to a cut-point is inherently
+a bit ambiguous. Normalised confusion matrices for all five classifiers are
+in Fig.~\ref{fig:confusion}.
+
+\begin{figure}[htbp]
+  \centering
+  \includegraphics[width=\columnwidth]{fig3_confusion_matrices.jpg}
+  \caption{Normalized confusion matrices for five ML classifiers.}
+  \label{fig:confusion}
+\end{figure}
+
+\subsection{Feature Importance}
+
+Table~\ref{tab:featimp} ranks the nine spectral features by importance for
+the three tree-based models. Fig.~\ref{fig:featimp} provides a grouped bar
+chart.
+
+\begin{table}[htbp]
+  \caption{Feature Importance Rankings (Top 5 by Random Forest)}
+  \label{tab:featimp}
+  \centering
+  \renewcommand{\arraystretch}{1.2}
+  \begin{tabular}{clccc}
+    \toprule
+    \textbf{Rank} & \textbf{Feature} & \textbf{RF} & \textbf{XGBoost} & \textbf{GB} \\
+    \midrule
+    1 & LAI       & 0.284 & 0.701 & 0.418 \\
+    2 & NDVI      & 0.276 & 0.187 & 0.287 \\
+    3 & NDRE      & 0.250 & 0.086 & 0.280 \\
+    4 & EVI       & 0.091 & 0.013 & 0.015 \\
+    5 & NDWI      & 0.048 & 0.004 & 0.000 \\
+    \bottomrule
+  \end{tabular}
+\end{table}
+
+\begin{figure}[htbp]
+  \centering
+  \includegraphics[width=\columnwidth]{fig4_feature_importance.jpg}
+  \caption{Feature importances for Random Forest, XGBoost, and Gradient
+           Boosting, sorted by Random Forest importance (descending).}
+  \label{fig:featimp}
+\end{figure}
+
+In Random Forest, LAI comes out on top (0.284), with NDVI (0.276) and NDRE
+(0.250) close behind; those three features alone account for more than
+81\% of the reported importance. XGBoost goes even further, piling nearly
+all its importance onto LAI (0.701), while Gradient Boosting spreads things
+out more evenly across LAI (0.418), NDVI (0.287), and NDRE (0.280). BSI and
+the temporal NDVI statistics (min, max, std) rank near the bottom across
+all three algorithms, consistently. NDWI is the one exception worth
+flagging: it carries a modest amount of weight in Random Forest (0.048) but
+is close to irrelevant for XGBoost and Gradient Boosting.
+
+These rankings need a careful read, though. NDVI, NDRE, and EVI go directly
+into building the target labels, and LAI is just an algebraic transform of
+EVI ($\mathrm{LAI}=3.618\,\mathrm{EVI}-0.118$). So what the importance
+scores are really reflecting is partly the structure of the proxy-label
+definition itself, not purely what the model has learned. Do not read this
+table as saying one spectral variable is causally more important to crop
+health than another; it is not making that claim.
+
+The per-class F1 heatmap across all models is in Fig.~\ref{fig:heatmap}.
+
+\begin{figure}[htbp]
+  \centering
+  \includegraphics[width=\columnwidth]{fig6_perclass_f1_heatmap.jpg}
+  \caption{Per-class F1-score heatmap across all five classifiers.}
+  \label{fig:heatmap}
+\end{figure}
+
+\subsection{Discussion}
+
+All five classifiers manage to recover the spectrally constructed
+crop-condition classes, with held-out macro F1 scores running from 0.937
+($k$-NN) up to 0.980 (XGBoost). Every one of them beats the training-derived
+threshold baseline of 0.9289, which is a genuinely useful confirmation: the
+learned models are picking up non-linear structure in the feature space
+that a simple linear tertile rule just cannot reach.
+
+That said, the central interpretive point is worth restating plainly,
+because it is easy to lose sight of. This classification task is closed
+over spectral information: the target comes from NDVI, NDRE, and EVI, and
+those exact same quantities are also feeding the learner. High test
+accuracy here is really telling you the model is efficient at recovering a
+spectral partition, not that it has independently diagnosed crop condition
+the way an agronomist would. Compared against published crop-monitoring
+results, Htitiou~\textit{et~al.}~\cite{htitiou2020} at 88\% accuracy for
+Random-Forest crop-type classification, or Maleki~\textit{et~al.}
+~\cite{maleki2024} reporting class-level F1 near 94\% with multi-sensor
+fusion, these comparisons are methodologically useful but not a fair,
+direct benchmark. Both of those studies used independently collected field
+reference data for crop-type discrimination, which is a genuinely harder
+and different problem than the one we are solving here.
+
+If there is one methodological choice in this study that matters more than
+the others, it is the grouped evaluation design. Multiple seasonal
+observations per location create a genuine leakage risk: let the same
+location show up in both training and test, and the model can end up
+effectively memorising location-specific spectral quirks rather than
+learning anything that generalises. Applying \texttt{GroupShuffleSplit} on
+site identifiers closes off that source of false optimism and gives a more
+honest estimate of how the model performs at locations it has genuinely
+never seen.
+
+The biggest limitation, still, is that we do not have independently
+observed crop condition to check any of this against. Future validation
+work should pair Sentinel-2 observations with verified agricultural
+polygons, confirmed crop identities, field inspection records, and, if
+disease classification is the actual goal, diagnoses confirmed by a plant
+pathologist. Until that data exists, Virdexa's output is best used to
+flag locations that deserve a ground visit, not to replace the visit
+itself.
+
+
+% ============================================================
+% API
+% ============================================================
+
+\section{API Design}
+
+The backend exposes every platform function through a resource-oriented
+RESTful API, protected by JWT bearer authentication. Each endpoint works on
+one identifiable resource, a farm, a field, an analysis result, and stays
+stateless across requests, which lets the inference tier scale horizontally
+on its own. Table~\ref{tab:api} summarises the primary endpoints.
+
+\begin{table}[htbp]
+  \caption{Summary of Primary API Endpoints}
+  \label{tab:api}
+  \centering
+  \footnotesize
+  \renewcommand{\arraystretch}{1.15}
+  \begin{tabular}{p{6.2cm} p{2.4cm} p{7.8cm}}
+    \toprule
+    \textbf{Endpoint} & \textbf{Method} & \textbf{Purpose} \\
+    \midrule
+    \texttt{/auth/login}                        & POST            & Authenticate user; issue JWT access token \\
+    \texttt{/auth/register}                     & POST            & Create new user account \\
+    \texttt{/farms}                             & GET / POST      & List farms or create a new farm \\
+    \texttt{/fields}                            & GET / POST / DELETE & Field CRUD with PostGIS boundary polygon \\
+    \texttt{/imagery/\{field\_id\}}              & POST            & Trigger GEE satellite fetch and index computation \\
+    \texttt{/ml/full-analysis/\{field\_id\}}     & GET             & Run all five ML models and return combined report \\
+    \texttt{/ml/crop-stress/\{field\_id\}}       & GET             & Crop stress classification (Healthy / Stressed / Diseased) \\
+    \texttt{/ml/irrigation/\{field\_id\}}        & GET             & Irrigation recommendation (4-class output) \\
+    \texttt{/ml/yield/\{field\_id\}}             & GET             & Yield prediction (t/ha) and harvest readiness \\
+    \texttt{/ml/soil/\{field\_id\}}              & GET             & Soil health (pH, salinity dS/m, organic matter \%) \\
+    \texttt{/ml/vra-zones/\{field\_id\}}         & GET             & Variable-rate application zone mapping \\
+    \texttt{/ml/export-pdf/\{field\_id\}}        & GET             & Generate and stream ReportLab PDF report \\
+    \texttt{/ml/send-alert/\{field\_id\}}        & POST            & Dispatch crop health alert via Gmail SMTP \\
+    \texttt{/weather/smart-farming/\{field\_id\}} & GET            & 7-day forecast, alert rules, and planting date scorer \\
+    \bottomrule
+  \end{tabular}
+\end{table}
+
+All persistent state lives in the database; the API itself carries nothing
+between calls. That separation is what lets the Flutter and PyQt6 clients
+share the same service layer, and it means the deployed backend can scale
+horizontally without any coordination overhead between instances.
+
+
+% ============================================================
+% DEPLOYMENT
+% ============================================================
+
+\section{Deployment}
+
+The backend ships as a Docker container, deployed to Google Cloud Run in
+us-central1. That gets us a managed HTTPS endpoint, automatic scaling down
+to zero during idle periods to keep costs sane, and no host-level
+infrastructure to babysit. PostgreSQL 16 with PostGIS~3~\cite{postgis}
+handles persistent spatial data on a managed instance.
+
+Every third-party credential, the GEE service account, the Open-Meteo
+endpoint, Gmail SMTP, stays on the server side. The mobile client only ever
+holds a short-lived, revocable JWT token, and no external API key is
+embedded anywhere in the distributed binary. So even if someone pulls the
+client binary apart, there is nothing worth stealing in it.
+
+
+% ============================================================
+% AVAILABILITY
+% ============================================================
+
+\section{Data and Code Availability}
+
+The dataset, all 1,786 Sentinel-2 observations from 99 sampling locations,
+plus the model-training and evaluation scripts, the GEE data-collection
+code, the experimental results, and the pre-trained Random Forest
+production model, is public. It is available at:
+
+\begin{center}
+\url{https://github.com/ALI-SHAHMEER/agrosense-pakistan-crop-stress}
+\end{center}
+
+The repository also holds a data dictionary, the location-grouped split
+manifest, label-definition metadata, the spectral-rule baseline
+implementation, the generated figures, and dependency versions pinned
+closely enough that someone else could actually reproduce the reported
+classification experiment.
+
+
+% ============================================================
+% CONCLUSION
+% ============================================================
+
+\section{Conclusion}
+
+This paper has walked through Virdexa, an integrated prototype that
+brings together satellite remote sensing, machine learning, weather data
+feeds, and agricultural decision-support interfaces for the Pakistani
+smallholder context specifically.
+
+Three things stand out from the crop-condition experiment. First, all five
+classifiers beat the training-derived threshold baseline (0.9289) on
+held-out macro F1, which tells us the learned models are capturing
+structure beyond what a simple linear partition could ever manage. XGBoost
+took the top spot on held-out accuracy (98.06\%) and macro F1 (0.980),
+while Gradient Boosting and XGBoost were the most consistent performers
+under nested grouped cross-validation, landing at 0.985 and 0.984 macro F1
+respectively.
+Second, and this is arguably the more important methodological lesson,
+respecting spatial grouping turns out to matter enormously when the same
+location has multiple seasonal observations attached to it: let the same
+site sneak into both training and test, and you get an optimistic accuracy
+estimate that has nothing to do with how the model performs at a genuinely
+new location. Keeping sites strictly separate gives a more credible number,
+and, tellingly, a lower one. Third, it turns out one stateless REST API on
+Google Cloud Run can support both a Flutter mobile client and a PyQt6
+desktop app at the same time, which means field staff and office staff can
+both use the platform without anyone duplicating business logic twice.
+
+None of this should be read without the caveat that has run through the
+whole paper. Classification performance here measures agreement with a
+spectrally constructed proxy target, not correspondence with independently
+verified crop disease or stress. The same spectral indices that define the
+target also sit among the classifier inputs, so a chunk of that high
+numerical score is really just reflecting how the labels were built in the
+first place. Virdexa, at this stage, is a crop-screening and
+decision-support prototype, and its agronomic validity still needs testing
+against real field inspection data.
+
+That evaluation is, honestly, the most pressing thing left to do. A few
+directions stand out: collecting verified field polygons with confirmed
+crop identities and season-specific condition assessments; applying a
+cropland mask to cut down the mixed land-cover effects baked into the
+current centroid-buffer dataset; looking into multi-temporal deep learning
+architectures that model a crop's full phenological trajectory instead of a
+single spectral snapshot; and, maybe most importantly, running user studies
+with actual smallholder farmers to see whether the platform's
+recommendations lead to measurably better decisions in real field
+conditions, not just better numbers on a held-out test set.
+
+% ─────────────────────────────────────────────────────────────────────────────
+\begin{thebibliography}{29}
+
+\bibitem{pbs2024}
+Pakistan Bureau of Statistics,
+``Crop area and production statistics 2023--24,''
+Islamabad, Pakistan, Tech.\ Rep., 2024. [Online]. Available: \url{https://mnfsr.gov.pk/SiteImage/Misc/files/ASP\%20for\%20Web\%202024.pdf}.
+
+\bibitem{pesurvey2025}
+Government of Pakistan, Finance Division,
+``Pakistan Economic Survey 2024--25: Highlights,''
+Economic Adviser's Wing, Islamabad, Pakistan, 2025. [Online]. Available: \url{https://finance.gov.pk/survey/chapter_25/Highlights.pdf}.
+
+\bibitem{muzammil2020}
+M.~Muzammil, A.~Zahid, and L.~Breuer,
+``Water resources management strategies for irrigated agriculture in the
+Indus Basin of Pakistan,''
+\textit{Water}, vol.~12, no.~5, Art.\ no.~1429, 2020,
+\href{https://doi.org/10.3390/w12051429}{doi: 10.3390/w12051429}.
+
+\bibitem{drusch2012}
+M.~Drusch \textit{et al.},
+``Sentinel-2: ESA's optical high-resolution mission for GMES operational
+services,''
+\textit{Remote Sens.\ Environ.}, vol.~120, pp.~25--36, 2012,
+\href{https://doi.org/10.1016/j.rse.2011.11.026}{doi: 10.1016/j.rse.2011.11.026}.
+
+\bibitem{rouse1974}
+J.~W. Rouse, R.~H. Haas, J.~A. Schell, and D.~W. Deering,
+``Monitoring vegetation systems in the great plains with ERTS,''
+in \textit{Proc.\ 3rd Earth Resources Technol.\ Satellite Symp.},
+vol.~1, NASA SP-351, 1974, pp.~309--317. [Online]. Available: \url{https://ntrs.nasa.gov/api/citations/19740022614/downloads/19740022614.pdf}.
+
+\bibitem{gitelson2002}
+A.~A. Gitelson, Y.~J. Kaufman, R.~Stark, and D.~Rundquist,
+``Novel algorithms for remote estimation of vegetation fraction,''
+\textit{Remote Sens.\ Environ.}, vol.~80, no.~1, pp.~76--87, 2002,
+\href{https://doi.org/10.1016/S0034-4257(01)00289-9}{doi: 10.1016/S0034-4257(01)00289-9}.
+
+\bibitem{sishodia2020}
+R.~P. Sishodia, R.~L. Ray, and S.~K. Singh,
+``Applications of remote sensing in precision agriculture: A review,''
+\textit{Remote Sens.}, vol.~12, no.~19, Art.\ no.~3136, 2020,
+\href{https://doi.org/10.3390/rs12193136}{doi: 10.3390/rs12193136}.
+
+\bibitem{gorelick2017}
+N.~Gorelick, M.~Hancher, M.~Dixon, S.~Ilyushchenko, D.~Thau, and R.~Moore,
+``Google Earth Engine: Planetary-scale geospatial analysis for everyone,''
+\textit{Remote Sens.\ Environ.}, vol.~202, pp.~18--27, 2017,
+\href{https://doi.org/10.1016/j.rse.2017.06.031}{doi: 10.1016/j.rse.2017.06.031}.
+
+\bibitem{breiman2001}
+L.~Breiman,
+``Random forests,''
+\textit{Mach.\ Learn.}, vol.~45, no.~1, pp.~5--32, 2001,
+\href{https://doi.org/10.1023/A:1010933404324}{doi: 10.1023/A:1010933404324}.
+
+\bibitem{chen2016xgboost}
+T.~Chen and C.~Guestrin,
+``XGBoost: A scalable tree boosting system,''
+in \textit{Proc.\ 22nd ACM SIGKDD Int.\ Conf.\ Knowledge Discovery and
+Data Mining}, New York, NY, USA: ACM, 2016, pp.~785--794,
+\href{https://doi.org/10.1145/2939672.2939785}{doi: 10.1145/2939672.2939785}.
+
+\bibitem{immitzer2016}
+F.~Immitzer, F.~Vuolo, and C.~Atzberger,
+``First experience with Sentinel-2 data for crop and tree species
+classifications in Central Europe,''
+\textit{Remote Sens.}, vol.~8, no.~3, Art.\ no.~166, 2016,
+\href{https://doi.org/10.3390/rs8030166}{doi: 10.3390/rs8030166}.
+
+\bibitem{tamiminia2020}
+H.~Tamiminia \textit{et al.},
+``Google Earth Engine for geo-big data applications: A meta-analysis and
+systematic review,''
+\textit{ISPRS J.\ Photogramm.\ Remote Sens.}, vol.~164, pp.~152--170, 2020,
+\href{https://doi.org/10.1016/j.isprsjprs.2020.04.001}{doi: 10.1016/j.isprsjprs.2020.04.001}.
+
+\bibitem{htitiou2020}
+A.~Htitiou \textit{et al.},
+``A comparative analysis of different phenological information retrieved from
+Sentinel-2 time series images to improve crop classification: A machine
+learning approach,''
+\textit{Geocarto Int.}, vol.~37, no.~5, pp.~1426--1449, 2022,
+\href{https://doi.org/10.1080/10106049.2020.1768593}{doi: 10.1080/10106049.2020.1768593}.
+
+\bibitem{omia2023}
+E.~Omia \textit{et al.},
+``Remote sensing in field crop monitoring: A comprehensive review of sensor
+systems, data analyses and recent advances,''
+\textit{Remote Sens.}, vol.~15, no.~2, Art.\ no.~354, 2023,
+\href{https://doi.org/10.3390/rs15020354}{doi: 10.3390/rs15020354}.
+
+\bibitem{ojeilua2025}
+C.~H. Ojeilua \textit{et al.},
+``High-resolution stress detection in crops: Integrating satellite and drone
+remote sensing for resilient agriculture,''
+\textit{Afr.\ J.\ Agric.\ Sci.\ Food Res.}, vol.~19, no.~1,
+pp.~447--467, 2025,
+\href{https://doi.org/10.62154/ajasfr.2025.019.01037}{doi: 10.62154/ajasfr.2025.019.01037}.
+
+\bibitem{karthikeyan2020}
+L.~Karthikeyan, M.~Chawla, and A.~K. Mishra,
+``A review of remote sensing applications in agriculture for food security:
+Crop growth and production, irrigation, and crop losses,''
+\textit{J.\ Hydrol.}, vol.~586, Art.\ no.~124905, 2020,
+\href{https://doi.org/10.1016/j.jhydrol.2020.124905}{doi: 10.1016/j.jhydrol.2020.124905}.
+
+\bibitem{maleki2024}
+S.~Maleki \textit{et al.},
+``Machine learning-based summer crops mapping using Sentinel-1 and
+Sentinel-2 images,''
+\textit{Remote Sens.}, vol.~16, no.~23, Art.\ no.~4548, 2024,
+\href{https://doi.org/10.3390/rs16234548}{doi: 10.3390/rs16234548}.
+
+\bibitem{wolfert2017}
+S.~Wolfert, L.~Ge, C.~Verdouw, and M.-J. Bogaardt,
+``Big data in smart farming --- a review,''
+\textit{Agric.\ Syst.}, vol.~153, pp.~69--80, 2017,
+\href{https://doi.org/10.1016/j.agsy.2017.01.023}{doi: 10.1016/j.agsy.2017.01.023}.
+
+\bibitem{zippenfenig2023}
+P.~Zippenfenig,
+``Open-Meteo.com Weather API,''
+\textit{Zenodo}, 2023,
+\href{https://doi.org/10.5281/zenodo.7970649}{doi: 10.5281/zenodo.7970649}.
+
+\bibitem{ashfaq2025}
+M.~Ashfaq \textit{et al.},
+``Predicting wheat yield using deep learning and multi-source environmental
+data,''
+\textit{Sci.\ Rep.}, vol.~15, Art.\ no.~26446, 2025,
+\href{https://doi.org/10.1038/s41598-025-11780-7}{doi: 10.1038/s41598-025-11780-7}.
+
+\bibitem{jamil2025}
+M.~Jamil \textit{et al.},
+``Remote sensing of wheat crop health in Punjab, Pakistan: Utilizing
+Sentinel data and vegetation indices,''
+\textit{Sir Syed Univ.\ Res.\ J.\ Eng.\ Technol.}, vol.~15, no.~2,
+pp.~65--74, 2025,
+\href{https://doi.org/10.33317/ssurj.705}{doi: 10.33317/ssurj.705}.
+
+\bibitem{fastapi}
+S.~Ram\'irez,
+``FastAPI,'' version 0.111, 2024. [Online].
+Available: \url{https://github.com/fastapi/fastapi}.
+
+\bibitem{flutter}
+Google LLC,
+``Flutter software development kit,'' version 3.44, 2024. [Online].
+Available: \url{https://flutter.dev}.
+
+\bibitem{postgis}
+Refractions Research,
+``PostGIS spatial database extension,'' version 3.4, 2023. [Online].
+Available: \url{https://postgis.net}.
+
+\bibitem{reportlab}
+ReportLab Europe Ltd.,
+``ReportLab PDF library,'' version 4.2.5, 2024. [Online].
+Available: \url{https://www.reportlab.com}.
+
+\bibitem{clevers2013}
+J.~G.~P.~W. Clevers and A.~A. Gitelson,
+``Remote estimation of crop and grass chlorophyll and nitrogen content
+using red-edge bands on Sentinel-2 and -3,''
+\textit{Int.\ J.\ Appl.\ Earth Obs.\ Geoinf.}, vol.~23, pp.~344--351,
+2013,
+\href{https://doi.org/10.1016/j.jag.2012.10.008}{doi: 10.1016/j.jag.2012.10.008}.
+
+\bibitem{xie2019}
+Q.~Xie \textit{et al.},
+``Retrieval of crop biophysical parameters from Sentinel-2 remote sensing
+imagery,''
+\textit{Int.\ J.\ Appl.\ Earth Obs.\ Geoinf.}, vol.~80, pp.~187--195,
+2019,
+\href{https://doi.org/10.1016/j.jag.2019.04.019}{doi: 10.1016/j.jag.2019.04.019}.
+
+\bibitem{boiarskii2019}
+B.~Boiarskii and H.~Hasegawa,
+``Comparison of NDVI and NDRE indices to detect differences in vegetation
+and chlorophyll content,''
+\textit{J.\ Mech.\ Cont.\ Math.\ Sci.}, Special Issue, no.~4,
+pp.~20--29, Nov.\ 2019,
+\href{https://doi.org/10.26782/jmcms.spl.4/2019.11.00003}{doi: 10.26782/jmcms.spl.4/2019.11.00003}.
+
+\bibitem{sklearn}
+F.~Pedregosa \textit{et al.},
+``Scikit-learn: Machine learning in Python,''
+\textit{J.\ Mach.\ Learn.\ Res.}, vol.~12, pp.~2825--2830, Nov.\ 2011. [Online]. Available: \url{https://www.jmlr.org/papers/volume12/pedregosa11a/pedregosa11a.pdf}.
+
+\bibitem{googlecloudrun}
+Google LLC,
+``Cloud Run: Serverless platform for containerised applications,'' 2024.
+[Online]. Available: \url{https://cloud.google.com/run}.
+
+\end{thebibliography}
+
+% ============================================================
+% LIST OF FIGURES
+% ============================================================
+
+\section*{List of Figures}
+
+\noindent Fig. 1. Virdexa three-tier system architecture.
+
+\noindent This diagram lays out how data actually moves through the
+platform, from raw satellite input down to what a farmer sees on a phone
+screen. At the top, Sentinel-2 and Landsat-8 feed the Google Earth Engine
+pipeline, which handles cloud masking and computes the six spectral
+indices described in Section III. That processed data hits the FastAPI
+backend on Cloud Run, which is really the traffic controller here: it
+talks to the five ML models, PostgreSQL/PostGIS, and the Open-Meteo weather
+feed, then hands results down to the Flutter mobile app and the PyQt6
+desktop client. The point of drawing it this way is to make the separation
+of concerns obvious; nothing computationally heavy ever runs on the user's
+device.
+
+\vspace{0.5em}
+\noindent Fig. 2. Overall accuracy vs.\ macro F1-score comparison for all five classifiers.
+
+\noindent This bar chart puts held-out accuracy and macro F1 side by side
+for all five models, which makes it easy to see at a glance that XGBoost
+edges out the field on both metrics, with SVM close behind and $k$-NN
+trailing noticeably. What is worth noticing, though, is how tightly bunched
+Random Forest, Gradient Boosting, and SVM are; the gap between the best and
+third-best model here is under two percentage points, which is part of why
+accuracy alone was not the deciding factor in choosing Random Forest for
+production.
+
+\vspace{0.5em}
+\noindent Fig. 3. Normalized confusion matrices for five ML classifiers.
+
+\noindent Each panel here shows one classifier's predictions broken down by
+true class, normalised so every row sums to one. Healthy stays close to
+perfectly separated in four of the five models, recall sitting between
+0.988 and 1.000, though $k$-NN is the exception: it drops to 0.919 as a
+handful of Healthy cases bleed into Stressed. Where every model struggles
+at least a little is the Diseased/Stressed boundary: a small but consistent
+slice of Diseased observations gets misclassified as Stressed (anywhere
+from 3 to 11 cases depending on the model), which lines up with the
+tertile-boundary ambiguity discussed in Section \ref{sec:experiments}.
+
+\vspace{0.5em}
+\noindent Fig. 4. Feature importances for Random Forest, XGBoost, and Gradient Boosting, sorted by Random Forest importance (descending).
+
+\noindent This grouped bar chart is arguably the most interesting figure in
+the paper, mainly because the three tree-based models do not fully agree
+with each other, even though they are trained on the same nine features.
+Random Forest spreads its importance across LAI, NDVI, and NDRE fairly
+evenly (0.284, 0.276, and 0.250), while XGBoost goes almost all-in on LAI
+alone (0.701) and barely touches NDRE (0.086). Gradient Boosting sits
+somewhere in between, weighting LAI more than either of the other two
+features but still giving NDVI and NDRE a real share (0.287 and 0.280).
+Everything past those top three, EVI, NDWI, and the rest, drops off sharply
+for all three models. That disagreement between XGBoost's near-total
+reliance on LAI and Random Forest's more even split is itself a useful
+finding: it suggests the models are taking different, and probably
+redundant, paths through a set of correlated spectral features rather than
+converging on one obviously correct explanation.
+
+\vspace{0.5em}
+\noindent Fig. 5. Per-class F1-score heatmap across all five classifiers.
+
+\noindent The heatmap condenses the per-class F1 scores into a single
+visual grid, models down the rows, classes across the columns, so patterns
+jump out faster than they would from a table alone. Healthy stays dark
+across every row except $k$-NN, which drops to 0.952 there, an echo of the
+same weakness Fig.~\ref{fig:confusion} already showed. Stressed is
+consistently the softest column for every model, F1 running from 0.938
+down to 0.897 for $k$-NN, which is the clearest visual summary in the paper
+of where these classifiers are least confident.
+
+\end{document}

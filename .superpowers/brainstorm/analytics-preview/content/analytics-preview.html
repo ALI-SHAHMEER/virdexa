@@ -1,0 +1,495 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Analytics Screen — UI Preview</title>
+<style>
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+  body {
+    background: #e8ecf0;
+    font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif;
+    display: flex;
+    justify-content: center;
+    gap: 32px;
+    padding: 32px 16px;
+    flex-wrap: wrap;
+    align-items: flex-start;
+  }
+
+  /* ── Phone shell ── */
+  .phone {
+    width: 375px;
+    background: #f5f5f5;
+    border-radius: 40px;
+    box-shadow: 0 24px 80px rgba(0,0,0,0.18);
+    overflow: hidden;
+    border: 2px solid #ddd;
+    flex-shrink: 0;
+  }
+  .status-bar {
+    background: #2D6A4F;
+    color: white;
+    font-size: 12px;
+    padding: 10px 20px 6px;
+    display: flex;
+    justify-content: space-between;
+  }
+  .app-bar {
+    background: #2D6A4F;
+    color: white;
+    padding: 8px 16px 14px;
+    display: flex;
+    align-items: center;
+    gap: 8px;
+  }
+  .app-bar .logo { font-size: 17px; font-weight: 700; }
+  .app-bar .chip { background: rgba(255,255,255,0.2); border-radius: 20px; padding: 2px 10px; font-size: 12px; }
+  .app-bar .lang { margin-left: auto; font-size: 13px; }
+  .screen { background: #f5f5f5; padding: 14px; overflow: hidden; }
+  .page-row { display: flex; justify-content: space-between; align-items: center; margin-bottom: 4px; }
+  .page-title { font-size: 22px; font-weight: 700; color: #1a1a1a; }
+  .page-sub { font-size: 13px; color: #888; margin-bottom: 12px; }
+  .card {
+    background: white;
+    border-radius: 14px;
+    padding: 14px;
+    margin-bottom: 10px;
+    box-shadow: 0 1px 5px rgba(0,0,0,0.06);
+  }
+  .card-title { font-size: 14px; font-weight: 600; color: #1a1a1a; margin-bottom: 10px; }
+  .card-sub { font-size: 10px; color: #888; margin-bottom: 8px; }
+
+  /* ── Guide row ── */
+  .guide-row {
+    display: flex; align-items: center; gap: 8px; padding: 10px 14px;
+    background: white; border-radius: 14px; margin-bottom: 10px;
+    box-shadow: 0 1px 5px rgba(0,0,0,0.06);
+  }
+  .guide-icon { background: rgba(45,106,79,0.1); border-radius: 8px; padding: 5px; font-size: 14px; }
+  .guide-label { font-size: 13px; font-weight: 600; color: #1a1a1a; flex: 1; }
+
+  /* ── Snapshot grid ── */
+  .snapshot-grid { display: flex; flex-direction: column; gap: 8px; }
+  .snap-row { display: flex; gap: 8px; }
+  .snap-tile {
+    flex: 1;
+    padding: 12px;
+    border-radius: 10px;
+    border: 1.5px solid;
+  }
+  .snap-label { font-size: 10px; font-weight: 600; color: #888; margin-bottom: 2px; }
+  .snap-value { font-size: 20px; font-weight: 700; margin-bottom: 1px; }
+  .snap-status { font-size: 10px; font-weight: 500; margin-bottom: 8px; }
+  .snap-bar { height: 4px; border-radius: 3px; background: #e5e7eb; overflow: hidden; }
+  .snap-fill { height: 100%; border-radius: 3px; }
+
+  /* ── Bar chart ── */
+  .bar-chart-wrap { display: flex; align-items: flex-end; gap: 6px; }
+  .bar-group { display: flex; gap: 2px; align-items: flex-end; flex: 1; }
+  .bar { border-radius: 3px 3px 0 0; min-height: 4px; flex: 1; }
+  .chart-x { display: flex; gap: 6px; margin-top: 4px; }
+  .chart-x-lbl { flex: 1; text-align: center; font-size: 8px; color: #888; }
+
+  /* ── Legend ── */
+  .legend { display: flex; gap: 12px; margin-bottom: 8px; flex-wrap: wrap; }
+  .legend-item { display: flex; align-items: center; gap: 4px; }
+  .legend-dot { width: 10px; height: 10px; border-radius: 2px; }
+  .legend-lbl { font-size: 10px; color: #888; }
+
+  /* ── Y axis ── */
+  .chart-area { display: flex; gap: 4px; }
+  .y-axis { display: flex; flex-direction: column; justify-content: space-between; padding-bottom: 22px; width: 24px; }
+  .y-lbl { font-size: 8px; color: #aaa; text-align: right; }
+  .chart-body { flex: 1; }
+
+  /* ── Card list (Indices History) ── */
+  .hist-item { padding: 10px 0; border-bottom: 1px solid #f0f0f0; }
+  .hist-item:last-child { border-bottom: none; }
+  .hist-top { display: flex; align-items: center; gap: 8px; margin-bottom: 6px; }
+  .hist-date { font-size: 12px; font-weight: 600; color: #1a1a1a; }
+  .status-chip { padding: 2px 7px; border-radius: 6px; font-size: 10px; font-weight: 600; }
+  .hist-ndvi { font-size: 12px; font-weight: 700; margin-left: auto; }
+  .hist-bar { height: 5px; border-radius: 3px; margin-bottom: 7px; overflow: hidden; background: #f0f0f0; }
+  .hist-fill { height: 100%; border-radius: 3px; }
+  .mini-stats { display: flex; }
+  .mini-stat { flex: 1; text-align: center; }
+  .mini-stat-lbl { font-size: 8px; color: #aaa; }
+  .mini-stat-val { font-size: 10px; font-weight: 600; }
+
+  /* ── Water chart ── */
+  .zero-line { border-top: 1.5px solid #ccc; margin: 0; }
+
+  /* ── Nav ── */
+  .nav-bar {
+    background: white; border-top: 1px solid #eee;
+    display: flex; justify-content: space-around; padding: 8px 0 12px;
+  }
+  .nav-item { display: flex; flex-direction: column; align-items: center; gap: 2px; font-size: 9px; color: #aaa; }
+  .nav-item.active { color: #2D6A4F; }
+  .nav-icon { font-size: 18px; }
+
+  /* ── Section labels ── */
+  h2 { font-size: 13px; color: #555; font-weight: 600; margin-bottom: 8px; letter-spacing: 0.3px; text-transform: uppercase; }
+  .col { width: 375px; flex-shrink: 0; }
+</style>
+</head>
+<body>
+
+<!-- ════════════ LEFT PHONE — TOP OF SCREEN ════════════ -->
+<div class="col">
+  <h2>Before → After: Snapshot Tiles &amp; Bar Charts</h2>
+  <div class="phone">
+    <div class="status-bar"><span>2:59 PM</span><span>78% 🔋</span></div>
+    <div class="app-bar">
+      <span>🌿</span><span class="logo">Virdexa</span>
+      <span class="chip">Wheat</span><span class="lang">اردو</span>
+    </div>
+    <div class="screen">
+      <div class="page-row">
+        <div>
+          <div class="page-title">Analytics</div>
+          <div class="page-sub">Wheat</div>
+        </div>
+        <span style="color:#2D6A4F;font-size:20px;">↻</span>
+      </div>
+
+      <!-- Guide -->
+      <div class="guide-row">
+        <span class="guide-icon">ℹ️</span>
+        <span class="guide-label">What Do These Numbers Mean?</span>
+        <span style="color:#aaa;font-size:14px;">∨</span>
+      </div>
+
+      <!-- Latest Snapshot — NEW 2-col layout -->
+      <div class="card">
+        <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:10px;">
+          <span class="card-title" style="margin-bottom:0">Latest Snapshot</span>
+          <span style="font-size:11px;color:#aaa;">2026-05-14</span>
+        </div>
+        <div class="snapshot-grid">
+          <div class="snap-row">
+            <!-- NDVI tile -->
+            <div class="snap-tile" style="background:rgba(245,158,11,0.08);border-color:rgba(245,158,11,0.3)">
+              <div class="snap-label">NDVI</div>
+              <div class="snap-value" style="color:#F59E0B">0.269</div>
+              <div class="snap-status" style="color:#F59E0B">Fair</div>
+              <div class="snap-bar"><div class="snap-fill" style="width:27%;background:#F59E0B"></div></div>
+            </div>
+            <!-- EVI tile -->
+            <div class="snap-tile" style="background:rgba(245,158,11,0.08);border-color:rgba(245,158,11,0.3)">
+              <div class="snap-label">EVI</div>
+              <div class="snap-value" style="color:#F59E0B">0.202</div>
+              <div class="snap-status" style="color:#F59E0B">Moderate</div>
+              <div class="snap-bar"><div class="snap-fill" style="width:20%;background:#F59E0B"></div></div>
+            </div>
+          </div>
+          <div class="snap-row">
+            <!-- NDWI tile — drought, fraction = (-0.331+1)/2 = 33% -->
+            <div class="snap-tile" style="background:rgba(239,68,68,0.08);border-color:rgba(239,68,68,0.3)">
+              <div class="snap-label">NDWI</div>
+              <div class="snap-value" style="color:#EF4444">-0.331</div>
+              <div class="snap-status" style="color:#EF4444">Drought</div>
+              <div class="snap-bar"><div class="snap-fill" style="width:33%;background:#EF4444"></div></div>
+            </div>
+            <!-- NDRE tile -->
+            <div class="snap-tile" style="background:rgba(245,158,11,0.08);border-color:rgba(245,158,11,0.3)">
+              <div class="snap-label">NDRE</div>
+              <div class="snap-value" style="color:#F59E0B">0.160</div>
+              <div class="snap-status" style="color:#F59E0B">Low — fertilise</div>
+              <div class="snap-bar"><div class="snap-fill" style="width:16%;background:#F59E0B"></div></div>
+            </div>
+          </div>
+          <!-- LAI full width -->
+          <div class="snap-tile" style="background:rgba(239,68,68,0.08);border-color:rgba(239,68,68,0.3)">
+            <div class="snap-label">LAI</div>
+            <div class="snap-value" style="color:#EF4444">0.85</div>
+            <div class="snap-status" style="color:#EF4444">Very sparse</div>
+            <div class="snap-bar"><div class="snap-fill" style="width:11%;background:#EF4444"></div></div>
+          </div>
+        </div>
+      </div>
+
+      <!-- Vegetation Indices bar chart — health-zoned colors, no top labels -->
+      <div class="card">
+        <div class="card-title">Vegetation Indices</div>
+        <div class="card-sub">NDVI = greenness · EVI = density · NDRE = chlorophyll/nitrogen</div>
+        <div class="legend">
+          <div class="legend-item"><div class="legend-dot" style="background:#F59E0B"></div><span class="legend-lbl">NDVI</span></div>
+          <div class="legend-item"><div class="legend-dot" style="background:#F59E0B"></div><span class="legend-lbl">EVI</span></div>
+          <div class="legend-item"><div class="legend-dot" style="background:#F59E0B"></div><span class="legend-lbl">NDRE</span></div>
+        </div>
+        <div style="display:flex;gap:4px;">
+          <div class="y-axis">
+            <div class="y-lbl">1.0</div>
+            <div class="y-lbl">0.8</div>
+            <div class="y-lbl">0.6</div>
+            <div class="y-lbl">0.4</div>
+            <div class="y-lbl">0.2</div>
+            <div class="y-lbl">0.0</div>
+          </div>
+          <div style="flex:1;">
+            <div id="vegChart" style="display:flex;align-items:flex-end;gap:5px;height:140px;border-bottom:1px solid #eee;padding-bottom:0;"></div>
+            <div id="vegXAxis" style="display:flex;gap:5px;margin-top:4px;"></div>
+          </div>
+        </div>
+      </div>
+
+    </div><!-- screen -->
+    <div class="nav-bar">
+      <div class="nav-item"><span class="nav-icon">🏠</span>Farms</div>
+      <div class="nav-item"><span class="nav-icon">📊</span>Dashboard</div>
+      <div class="nav-item"><span class="nav-icon">🛰️</span>Imagery</div>
+      <div class="nav-item active"><span class="nav-icon">📈</span>Analytics</div>
+      <div class="nav-item"><span class="nav-icon">🌱</span>Smart Farmi...</div>
+      <div class="nav-item"><span class="nav-icon">👤</span>Profile</div>
+    </div>
+  </div>
+</div>
+
+<!-- ════════════ RIGHT PHONE — BOTTOM OF SCREEN ════════════ -->
+<div class="col">
+  <h2>Water &amp; Biomass + Indices History Card List</h2>
+  <div class="phone">
+    <div class="status-bar"><span>2:59 PM</span><span>78% 🔋</span></div>
+    <div class="app-bar">
+      <span>🌿</span><span class="logo">Virdexa</span>
+      <span class="chip">Wheat</span><span class="lang">اردو</span>
+    </div>
+    <div class="screen">
+
+      <!-- Water & Biomass — NDWI bars colored red (drought) -->
+      <div class="card">
+        <div class="card-title">Water &amp; Biomass</div>
+        <div class="card-sub">NDWI: positive = well-watered, negative = drought · LAI = leaf layers (÷8)</div>
+        <div class="legend">
+          <div class="legend-item"><div class="legend-dot" style="background:#EF4444"></div><span class="legend-lbl">NDWI (water)</span></div>
+          <div class="legend-item"><div class="legend-dot" style="background:#22C55E"></div><span class="legend-lbl">LAI (biomass)</span></div>
+        </div>
+        <div style="display:flex;gap:4px;">
+          <div class="y-axis" style="padding-bottom:22px;">
+            <div class="y-lbl">1.0</div>
+            <div class="y-lbl">0.5</div>
+            <div class="y-lbl">0.0</div>
+            <div class="y-lbl">-0.5</div>
+            <div class="y-lbl">-1.0</div>
+          </div>
+          <div style="flex:1;">
+            <div id="waterChart" style="height:150px;position:relative;border-bottom:1px solid #eee;"></div>
+            <div id="waterXAxis" style="display:flex;gap:5px;margin-top:4px;"></div>
+          </div>
+        </div>
+      </div>
+
+      <!-- Indices History — card list (no table) -->
+      <div class="card" style="padding:0;overflow:hidden;">
+        <div style="padding:12px 14px 8px;font-size:14px;font-weight:600;color:#1a1a1a;border-bottom:1px solid #f0f0f0;">Indices History</div>
+        <div id="histList" style="padding:0 14px;"></div>
+      </div>
+
+    </div>
+    <div class="nav-bar">
+      <div class="nav-item"><span class="nav-icon">🏠</span>Farms</div>
+      <div class="nav-item"><span class="nav-icon">📊</span>Dashboard</div>
+      <div class="nav-item"><span class="nav-icon">🛰️</span>Imagery</div>
+      <div class="nav-item active"><span class="nav-icon">📈</span>Analytics</div>
+      <div class="nav-item"><span class="nav-icon">🌱</span>Smart Farmi...</div>
+      <div class="nav-item"><span class="nav-icon">👤</span>Profile</div>
+    </div>
+  </div>
+</div>
+
+<script>
+// ─── Color helpers ───────────────────────────────────────────
+function ndviColor(v) {
+  if (v >= 0.6) return '#22C55E';
+  if (v >= 0.4) return '#84CC16';
+  if (v >= 0.2) return '#F59E0B';
+  return '#EF4444';
+}
+function ndviLabel(v) {
+  if (v >= 0.6) return 'Excellent';
+  if (v >= 0.4) return 'Good';
+  if (v >= 0.2) return 'Fair';
+  return 'Poor';
+}
+function eviColor(v) {
+  if (v >= 0.5) return '#22C55E';
+  if (v >= 0.3) return '#84CC16';
+  if (v >= 0.1) return '#F59E0B';
+  return '#EF4444';
+}
+function ndreColor(v) {
+  if (v >= 0.4) return '#22C55E';
+  if (v >= 0.2) return '#84CC16';
+  if (v >= 0.1) return '#F59E0B';
+  return '#EF4444';
+}
+function ndwiColor(v) {
+  if (v >= 0.2) return '#22C55E';
+  if (v >= 0.0) return '#84CC16';
+  if (v >= -0.2) return '#F59E0B';
+  return '#EF4444';
+}
+function ndwiLabel(v) {
+  if (v >= 0.2) return 'Well watered';
+  if (v >= 0.0) return 'Adequate';
+  if (v >= -0.2) return 'Mild stress';
+  return 'Drought';
+}
+function laiColor(v) {
+  if (v >= 4) return '#22C55E';
+  if (v >= 2) return '#84CC16';
+  if (v >= 1) return '#F59E0B';
+  return '#EF4444';
+}
+
+// ─── Data (from screenshots) ─────────────────────────────────
+const records = [
+  { date: '2026-05-14', ndvi: 0.269, evi: 0.202, ndwi: -0.331, ndre: 0.160, lai: 0.854 },
+  { date: '2026-02-27', ndvi: 0.295, evi: 0.223, ndwi: -0.350, ndre: 0.177, lai: 0.951 },
+  { date: '2025-08-12', ndvi: 0.320, evi: 0.226, ndwi: -0.375, ndre: 0.200, lai: 1.038 },
+  { date: '2025-08-11', ndvi: 0.320, evi: 0.226, ndwi: -0.375, ndre: 0.200, lai: 1.038 },
+  { date: '2025-06-18', ndvi: 0.320, evi: 0.226, ndwi: -0.375, ndre: 0.200, lai: 1.038 },
+  { date: '2025-06-10', ndvi: 0.320, evi: 0.226, ndwi: -0.375, ndre: 0.200, lai: 1.038 },
+  { date: '2025-06-07', ndvi: 0.317, evi: 0.225, ndwi: -0.374, ndre: 0.199, lai: 1.029 },
+  { date: '2025-05-31', ndvi: 0.324, evi: 0.225, ndwi: -0.381, ndre: 0.207, lai: 1.052 },
+  { date: '2025-05-29', ndvi: 0.324, evi: 0.223, ndwi: -0.382, ndre: 0.206, lai: 1.054 },
+  { date: '2025-05-28', ndvi: 0.324, evi: 0.223, ndwi: -0.382, ndre: 0.206, lai: 1.054 },
+];
+
+// ─── Vegetation Indices bar chart ───────────────────────────
+const vegChart = document.getElementById('vegChart');
+const vegXAxis = document.getElementById('vegXAxis');
+const chartH = 140; // px total height for 0–1 range
+
+const recent = records.slice().reverse(); // oldest first
+
+recent.forEach((r, i) => {
+  const group = document.createElement('div');
+  group.style.cssText = 'flex:1;display:flex;gap:2px;align-items:flex-end;height:' + chartH + 'px;';
+
+  function mkBar(val, color) {
+    const b = document.createElement('div');
+    const h = Math.max(val * chartH, 3);
+    b.style.cssText = `flex:1;height:${h}px;background:${color};border-radius:2px 2px 0 0;`;
+    return b;
+  }
+  group.appendChild(mkBar(r.ndvi, ndviColor(r.ndvi)));
+  group.appendChild(mkBar(r.evi, eviColor(r.evi)));
+  group.appendChild(mkBar(r.ndre, ndreColor(r.ndre)));
+  vegChart.appendChild(group);
+
+  const lbl = document.createElement('div');
+  lbl.style.cssText = 'flex:1;font-size:8px;color:#aaa;text-align:center;';
+  const parts = r.date.split('-');
+  lbl.textContent = parts[2] + '/' + parts[1];
+  vegXAxis.appendChild(lbl);
+});
+
+// ─── Water & Biomass chart ───────────────────────────────────
+const waterChart = document.getElementById('waterChart');
+const waterXAxis = document.getElementById('waterXAxis');
+const wH = 150; // full height for -1 to +1
+
+// zero line sits at 75% from top (75% of 150 = 112.5px from top)
+const zeroY = wH * 0.75;
+const zl = document.createElement('div');
+zl.style.cssText = `position:absolute;left:0;right:0;top:${zeroY}px;border-top:1.5px solid #bbb;`;
+waterChart.appendChild(zl);
+
+const barsWrap = document.createElement('div');
+barsWrap.style.cssText = 'position:absolute;left:0;right:0;top:0;bottom:0;display:flex;gap:5px;align-items:flex-end;';
+waterChart.appendChild(barsWrap);
+
+recent.forEach((r, i) => {
+  const group = document.createElement('div');
+  group.style.cssText = 'flex:1;display:flex;gap:2px;height:' + wH + 'px;position:relative;align-items:center;';
+
+  // NDWI bar (may go below zero)
+  const ndwiB = document.createElement('div');
+  const ndwiVal = r.ndwi; // -0.33 to -0.38
+  const ndwiNorm = (ndwiVal + 1) / 2; // 0..1 scale on -1..1 range
+  // bar starts at zero line and goes down
+  const barH = Math.abs(ndwiVal) / 2 * wH; // height
+  const barTop = zeroY; // starts at zero and goes down
+  ndwiB.style.cssText = `flex:1;position:absolute;left:0%;width:46%;height:${barH}px;top:${barTop}px;background:${ndwiColor(ndwiVal)};border-radius:0 0 3px 3px;`;
+  group.appendChild(ndwiB);
+
+  // LAI bar (positive, goes above zero)
+  const laiVal = r.lai / 8;
+  const laiH = laiVal * wH * 0.75; // scaled to 75% of chart for max
+  const laiB = document.createElement('div');
+  laiB.style.cssText = `flex:1;position:absolute;right:0%;width:46%;height:${laiH}px;bottom:${wH - zeroY}px;background:#22C55E;border-radius:3px 3px 0 0;`;
+  group.appendChild(laiB);
+
+  barsWrap.appendChild(group);
+
+  const lbl = document.createElement('div');
+  lbl.style.cssText = 'flex:1;font-size:8px;color:#aaa;text-align:center;';
+  const parts = r.date.split('-');
+  lbl.textContent = parts[2] + '/' + parts[1];
+  waterXAxis.appendChild(lbl);
+});
+
+// ─── Indices History card list ───────────────────────────────
+const histList = document.getElementById('histList');
+
+records.forEach((r, i) => {
+  const c = ndviColor(r.ndvi);
+  const item = document.createElement('div');
+  item.className = 'hist-item';
+
+  const top = document.createElement('div');
+  top.className = 'hist-top';
+
+  const date = document.createElement('span');
+  date.className = 'hist-date';
+  date.textContent = r.date;
+
+  const chip = document.createElement('span');
+  chip.className = 'status-chip';
+  chip.style.background = c + '20';
+  chip.style.color = c;
+  chip.textContent = ndviLabel(r.ndvi);
+
+  const ndviVal = document.createElement('span');
+  ndviVal.className = 'hist-ndvi';
+  ndviVal.style.color = c;
+  ndviVal.textContent = 'NDVI ' + r.ndvi.toFixed(3);
+
+  top.appendChild(date);
+  top.appendChild(chip);
+  top.appendChild(ndviVal);
+
+  const barWrap = document.createElement('div');
+  barWrap.className = 'hist-bar';
+  const fill = document.createElement('div');
+  fill.className = 'hist-fill';
+  fill.style.width = (r.ndvi * 100).toFixed(0) + '%';
+  fill.style.background = c;
+  barWrap.appendChild(fill);
+
+  const miniRow = document.createElement('div');
+  miniRow.className = 'mini-stats';
+
+  [
+    ['EVI', r.evi.toFixed(3), eviColor(r.evi)],
+    ['NDWI', r.ndwi.toFixed(3), ndwiColor(r.ndwi)],
+    ['NDRE', r.ndre.toFixed(3), ndreColor(r.ndre)],
+    ['LAI', r.lai.toFixed(2), laiColor(r.lai)],
+  ].forEach(([lbl, val, col]) => {
+    const stat = document.createElement('div');
+    stat.className = 'mini-stat';
+    stat.innerHTML = `<div class="mini-stat-lbl">${lbl}</div><div class="mini-stat-val" style="color:${col}">${val}</div>`;
+    miniRow.appendChild(stat);
+  });
+
+  item.appendChild(top);
+  item.appendChild(barWrap);
+  item.appendChild(miniRow);
+  histList.appendChild(item);
+});
+</script>
+</body>
+</html>
