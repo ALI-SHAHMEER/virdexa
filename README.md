@@ -67,8 +67,8 @@ Email alerts are sent via Gmail SMTP whenever a crop is detected as Stressed or 
 ### 1. Clone the repo
 
 ```bash
-git clone https://github.com/ALI-SHAHMEER/agrosense.git
-cd agrosense
+git clone https://github.com/ALI-SHAHMEER/virdexa.git
+cd virdexa
 ```
 
 ### 2. Create the conda environment
